@@ -4,7 +4,7 @@ import { ArrowRight, Bell, Bookmark, Bus, Clock, Compass, IndianRupee, MapPin, R
 import BusStatusBadge from '../components/BusStatusBadge';
 import NotificationItem from '../components/NotificationItem';
 import { useApp } from '../context/AppContext';
-import { useBusSimulation } from '../hooks/useBusSimulation';
+import { useLiveBusTracking } from '../hooks/useLiveBusTracking';
 import { getRoutes } from '../services/transitProvider';
 
 export default function DashboardPage() {
@@ -17,7 +17,10 @@ export default function DashboardPage() {
     updateJourney,
   } = useApp();
   const navigate = useNavigate();
-  const busSim = useBusSimulation('stop_1');
+  const liveTracking = useLiveBusTracking({
+    busNumber: defaultRoute?.busNumber || 'Bus 56',
+    selectedStopId: 'stop_1',
+  });
 
   const [bestRegularJourney, setBestRegularJourney] = useState(
     defaultRoute?.journeyData || null
@@ -148,7 +151,7 @@ export default function DashboardPage() {
                   : 'Save a route and set it as your default trip for quick morning access.'}
             </p>
           </div>
-          <BusStatusBadge status={busSim.status} />
+          <BusStatusBadge status={liveTracking.liveStatus} />
         </div>
 
         <div className="mt-5 pt-5 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-center">
@@ -157,9 +160,17 @@ export default function DashboardPage() {
               <Clock className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Next Bus ETA</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Next Bus ETA {liveTracking.isDemoMode ? '· Demo' : ''}
+              </p>
               <p className="font-display text-lg font-bold text-slate-900 dark:text-white tabular-nums">
-                {busSim.etaMinutes} mins
+                {liveTracking.eta.passedStop
+                  ? 'Passed stop'
+                  : liveTracking.eta.minutesAway === 0
+                    ? 'Arriving'
+                    : liveTracking.eta.minutesAway != null
+                      ? `${liveTracking.eta.minutesAway} mins`
+                      : '—'}
               </p>
             </div>
           </div>

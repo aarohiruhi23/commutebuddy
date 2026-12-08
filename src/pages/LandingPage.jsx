@@ -354,6 +354,9 @@ export default function LandingPage() {
             <Link to="/login" className="hover:text-slate-800 dark:hover:text-slate-200">
               Log In
             </Link>
+            <Link to="/driver" className="hover:text-slate-800 dark:hover:text-slate-200">
+              Driver Portal
+            </Link>
             <span>&copy; 2026 CommuteBuddy</span>
           </div>
         </div>

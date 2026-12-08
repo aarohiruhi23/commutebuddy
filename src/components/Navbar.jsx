@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Bus, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import PWAInstallButton from './PWAInstallButton';
 
 export function PublicNavbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -52,8 +53,9 @@ export function PublicNavbar() {
           </Link>
         </nav>
 
-        {/* Zone 3: Single primary CTA */}
+        {/* Zone 3: Install prompt + Single primary CTA */}
         <div className="flex items-center gap-2 shrink-0">
+          <PWAInstallButton variant="compact" />
           <Link
             to={isAuthenticated ? '/dashboard' : '/register'}
             className="hidden sm:inline-flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
@@ -94,6 +96,13 @@ export function PublicNavbar() {
             className="block px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             Log In
+          </Link>
+          <Link
+            to="/driver"
+            onClick={() => setMobileMenuOpen(false)}
+            className="block px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+          >
+            Driver GPS Mode
           </Link>
           <Link
             to="/register"

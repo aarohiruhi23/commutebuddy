@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="CommuteBuddy icon">
+  <rect width="512" height="512" rx="112" fill="#2563EB" />
+  <g fill="none" stroke="#FFFFFF" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="128" y="108" width="256" height="256" rx="44" fill="#1D4ED8" stroke="#FFFFFF" />
+    <path d="M128 244h256" />
+    <path d="M256 108v136" />
+    <path d="M188 152h136" stroke-width="20" />
+    <circle cx="182" cy="306" r="20" fill="#FFFFFF" stroke="none" />
+    <circle cx="330" cy="306" r="20" fill="#FFFFFF" stroke="none" />
+    <path d="M168 364v34" />
+    <path d="M344 364v34" />
+    <path d="M104 202v44" />
+    <path d="M408 202v44" />
+  </g>
+</svg>

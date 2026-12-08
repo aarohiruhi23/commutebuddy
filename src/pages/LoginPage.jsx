@@ -141,6 +141,15 @@ export default function LoginPage() {
                 Create an account
               </Link>
             </p>
+            <p className="text-center text-xs text-slate-500 dark:text-slate-400">
+              Bus operator or tester?{' '}
+              <Link
+                to="/driver"
+                className="font-medium text-blue-600 dark:text-blue-400 hover:underline"
+              >
+                Driver GPS Sharing
+              </Link>
+            </p>
           </div>
         </div>
       </main>

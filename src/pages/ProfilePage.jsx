@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, Globe, Lock, LogOut, Moon, Sun, User } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Bell, CheckCircle2, Globe, Lock, LogOut, Moon, Sun, User } from 'lucide-react';
+import PWAInstallButton from '../components/PWAInstallButton';
 import { useApp } from '../context/AppContext';
 
 const transportModeChoices = ['Bus', 'Local Train', 'Metro', 'Walking'];
@@ -264,35 +265,26 @@ export default function ProfilePage() {
           </p>
         </div>
 
-        {/* Notification Permission Toggle */}
-        <div className="p-5 sm:p-6 flex items-center justify-between gap-4">
+        {/* Notification Permission & App Install */}
+        <div className="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-sm font-semibold text-slate-900 dark:text-white">
-              Notification Permission
+              Push Notifications &amp; App Install
             </p>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-              Allow CommuteBuddy to show browser push alerts when buses approach.
+              Manage Web Push arrival alerts, scheduled trips, and quiet hours.
             </p>
           </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={preferences.pushPermission}
-            aria-label="Notification permission"
-            onClick={() =>
-              updatePreferences({ pushPermission: !preferences.pushPermission })
-            }
-            className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-              preferences.pushPermission ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'
-            }`}
-          >
-            <span
-              aria-hidden="true"
-              className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-sm transition-transform ${
-                preferences.pushPermission ? 'translate-x-5' : 'translate-x-0'
-              }`}
-            />
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <PWAInstallButton variant="compact" />
+            <Link
+              to="/notifications"
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors"
+            >
+              <Bell className="w-4 h-4" aria-hidden="true" />
+              <span>Manage Alerts</span>
+            </Link>
+          </div>
         </div>
 
         {/* Preferred Transport Modes */}

@@ -5,6 +5,7 @@ import { AppProvider } from './context/AppContext';
 import BusTrackingPage from './pages/BusTrackingPage';
 import DashboardPage from './pages/DashboardPage';
 import DevDiagnosticsPage from './pages/DevDiagnosticsPage';
+import DriverPage from './pages/DriverPage';
 import JourneyInputPage from './pages/JourneyInputPage';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
@@ -24,6 +25,7 @@ export default function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/driver" element={<DriverPage />} />
           <Route path="/dev" element={<DevDiagnosticsPage />} />
 
           {/* Protected User Routes */}

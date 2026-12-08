@@ -7,9 +7,11 @@ import {
   LayoutDashboard,
   LogOut,
   MapPin,
+  Radio,
   User,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import PWAInstallButton from './PWAInstallButton';
 
 const navItems = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -19,6 +21,7 @@ const navItems = [
   { to: '/saved', label: 'Saved Routes', icon: Bookmark },
   { to: '/notifications', label: 'Notifications', icon: Bell, showCount: true },
   { to: '/profile', label: 'Profile & Settings', icon: User },
+  { to: '/driver', label: 'Driver GPS Mode', icon: Radio },
 ];
 
 export default function Sidebar() {
@@ -87,6 +90,7 @@ export default function Sidebar() {
             </p>
           </div>
         </div>
+        <PWAInstallButton className="w-full" />
         <button
           type="button"
           onClick={handleLogout}

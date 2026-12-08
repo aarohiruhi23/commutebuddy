@@ -1,6 +1,14 @@
-import { AlertTriangle, Bell, Bus, Check, Info, WifiOff } from 'lucide-react';
+import { AlertTriangle, Bell, Bus, Check, Clock, Info, WifiOff } from 'lucide-react';
 
 const typeIcons = {
+  minutes_15: {
+    icon: Clock,
+    style: 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400',
+  },
+  minutes_5: {
+    icon: Bell,
+    style: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400',
+  },
   approaching: {
     icon: Bus,
     style: 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400',
@@ -8,6 +16,10 @@ const typeIcons = {
   delay: {
     icon: AlertTriangle,
     style: 'bg-orange-50 text-orange-600 dark:bg-orange-950/60 dark:text-orange-400',
+  },
+  tracking_unavailable: {
+    icon: WifiOff,
+    style: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
   },
   unavailable: {
     icon: WifiOff,
@@ -26,6 +38,7 @@ const typeIcons = {
 export default function NotificationItem({ notification, onMarkRead }) {
   const config = typeIcons[notification.type] || typeIcons.info;
   const Icon = config.icon;
+  const bodyText = notification.message || notification.body || '';
 
   return (
     <div
@@ -58,11 +71,17 @@ export default function NotificationItem({ notification, onMarkRead }) {
         </div>
 
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-          {notification.message}
+          {bodyText}
         </p>
 
-        <div className="mt-2.5 flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
-          <span>{notification.busNumber}</span>
+        <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+          <span>{notification.busNumber || 'Bus 56'}</span>
+          {notification.stopName && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>{notification.stopName}</span>
+            </>
+          )}
           <span aria-hidden="true">·</span>
           <span>{notification.read ? 'Read' : 'Unread'}</span>
           {!notification.read && onMarkRead && (
