@@ -1,0 +1,6 @@
+{
+  "name": "CommuteBuddy",
+  "description": "Your Journey, Simplified. Find convenient public transport routes, track buses in real time, and get notified before your bus arrives.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

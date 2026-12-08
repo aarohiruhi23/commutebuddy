@@ -1,0 +1,198 @@
+import { Link } from 'react-router-dom';
+import { ArrowRight, Bell, Bookmark, Bus, Clock, Compass, MapPin } from 'lucide-react';
+import BusStatusBadge from '../components/BusStatusBadge';
+import NotificationItem from '../components/NotificationItem';
+import { useApp } from '../context/AppContext';
+import { useBusSimulation } from '../hooks/useBusSimulation';
+
+export default function DashboardPage() {
+  const { user, defaultRoute, notifications, unreadCount, markNotificationRead } = useApp();
+  const busSim = useBusSimulation('stop_1');
+
+  const recentNotifications = notifications.slice(0, 3);
+
+  const quickActions = [
+    {
+      to: '/plan',
+      label: 'Find Route',
+      description: 'Compare transit options',
+      icon: Compass,
+    },
+    {
+      to: '/track',
+      label: 'Track Bus',
+      description: 'Live Bus 56 map',
+      icon: Bus,
+    },
+    {
+      to: '/saved',
+      label: 'Saved Routes',
+      description: 'Frequent trip presets',
+      icon: Bookmark,
+    },
+    {
+      to: '/notifications',
+      label: 'Notifications',
+      description: unreadCount > 0 ? `${unreadCount} unread alerts` : 'All caught up',
+      icon: Bell,
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      {/* Greeting Header */}
+      <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            {user.commuterLabel} · {user.homeArea}
+          </p>
+          <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
+            Good morning, {user.name.split(' ')[0]}
+          </h2>
+        </div>
+        <Link
+          to="/plan"
+          className="min-h-[44px] px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap self-start sm:self-auto"
+        >
+          <Compass className="w-4 h-4" aria-hidden="true" />
+          <span>Plan New Journey</span>
+        </Link>
+      </section>
+
+      {/* My Regular Trip Card */}
+      <section
+        aria-labelledby="regular-trip-heading"
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold text-blue-600 dark:text-blue-400">
+              My Regular Trip · Demo Schedule
+            </p>
+            <h3
+              id="regular-trip-heading"
+              className="mt-1 font-display text-xl font-bold text-slate-900 dark:text-white"
+            >
+              {defaultRoute ? defaultRoute.name : 'No Default Trip Selected'}
+            </h3>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+              {defaultRoute
+                ? `${defaultRoute.from} → ${defaultRoute.to} · ${defaultRoute.summary}`
+                : 'Save a route and set it as your default trip for quick morning access.'}
+            </p>
+          </div>
+          <BusStatusBadge status={busSim.status} />
+        </div>
+
+        <div className="mt-5 pt-5 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+              <Clock className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Next Bus 56 ETA</p>
+              <p className="font-display text-lg font-bold text-slate-900 dark:text-white tabular-nums">
+                {busSim.etaMinutes} mins
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0">
+              <MapPin className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Boarding Stop</p>
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                {defaultRoute ? defaultRoute.boardingStop : 'Salkia School Road'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex sm:justify-end">
+            <Link
+              to="/track"
+              className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-700 text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+            >
+              <span>Track Live Bus</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Quick Actions */}
+      <section aria-labelledby="quick-actions-heading">
+        <h3
+          id="quick-actions-heading"
+          className="font-display text-base font-bold text-slate-900 dark:text-white mb-3"
+        >
+          Quick Actions
+        </h3>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+          {quickActions.map((action) => {
+            const Icon = action.icon;
+            return (
+              <Link
+                key={action.to}
+                to={action.to}
+                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500 dark:hover:border-blue-500 rounded-2xl p-4 sm:p-5 transition-colors flex flex-col justify-between min-h-[112px]"
+              >
+                <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                  <Icon className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <div className="mt-3">
+                  <p className="font-display font-semibold text-sm sm:text-base text-slate-900 dark:text-white">
+                    {action.label}
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    {action.description}
+                  </p>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Upcoming Alerts & Recent Notifications */}
+      <section aria-labelledby="recent-alerts-heading">
+        <div className="flex items-center justify-between gap-4 mb-3">
+          <h3
+            id="recent-alerts-heading"
+            className="font-display text-base font-bold text-slate-900 dark:text-white"
+          >
+            Upcoming Alerts &amp; Recent Updates
+          </h3>
+          <Link
+            to="/notifications"
+            className="text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline whitespace-nowrap"
+          >
+            View all
+          </Link>
+        </div>
+
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden divide-y divide-slate-100 dark:divide-slate-800">
+          {recentNotifications.length > 0 ? (
+            recentNotifications.map((notification) => (
+              <NotificationItem
+                key={notification.id}
+                notification={notification}
+                onMarkRead={markNotificationRead}
+              />
+            ))
+          ) : (
+            <div className="p-8 text-center">
+              <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                No recent alerts or notifications.
+              </p>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                Arrival reminders for your bus will appear here.
+              </p>
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
