@@ -1,6 +1,7 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 
-const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY?.trim() || '';
+const VAPID_PUBLIC_KEY =
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_VAPID_PUBLIC_KEY?.trim()) || '';
 
 export function isIOSDevice() {
   if (typeof navigator === 'undefined') return false;

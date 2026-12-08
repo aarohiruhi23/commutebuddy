@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
-import { getAllLocalStops } from '../services/localTransitProvider';
+import { getCachedStops, loadTransitDataset } from '../services/transitProvider';
+import { escapeHtml } from '../utils/sanitize';
 
 /**
  * Interactive Leaflet map for picking From or To coordinates by tapping.
@@ -39,18 +40,28 @@ export default function MapLocationPicker({
       maxZoom: 19,
     }).addTo(map);
 
-    // Draw subtle transit stops so user knows where stations/stops are located
-    const stops = getAllLocalStops();
-    stops.forEach((stop) => {
-      L.circleMarker([stop.lat, stop.lng], {
-        radius: 4,
-        color: '#2563EB',
-        fillColor: '#FFFFFF',
-        fillOpacity: 0.9,
-        weight: 1.5,
-      })
-        .addTo(map)
-        .bindTooltip(`${stop.name} (${stop.type})`);
+    const stopLayer = L.layerGroup().addTo(map);
+    const drawStops = (stops) => {
+      stopLayer.clearLayers();
+      stops.forEach((stop) => {
+        L.circleMarker([stop.lat, stop.lng], {
+          radius: 4,
+          color: '#2563EB',
+          fillColor: '#FFFFFF',
+          fillOpacity: 0.9,
+          weight: 1.5,
+        })
+          .addTo(stopLayer)
+          .bindTooltip(`${escapeHtml(stop.name)} (${escapeHtml(stop.type)})`);
+      });
+    };
+
+    drawStops(getCachedStops());
+    let active = true;
+    loadTransitDataset().then((dataset) => {
+      if (active && dataset?.stops?.length) {
+        drawStops(dataset.stops);
+      }
     });
 
     map.on('click', (event) => {
@@ -64,6 +75,7 @@ export default function MapLocationPicker({
     const timer = setTimeout(() => map.invalidateSize(), 120);
 
     return () => {
+      active = false;
       clearTimeout(timer);
       map.remove();
       mapRef.current = null;
@@ -84,7 +96,7 @@ export default function MapLocationPicker({
         icon: createPinIcon('From', '#2563EB'),
       })
         .addTo(map)
-        .bindPopup(`<strong>From:</strong> ${fromPoint.name}`);
+        .bindPopup(`<strong>From:</strong> ${escapeHtml(fromPoint.name)}`);
       markersRef.current.push(fromMarker);
     }
 
@@ -93,7 +105,7 @@ export default function MapLocationPicker({
         icon: createPinIcon('To', '#16A34A'),
       })
         .addTo(map)
-        .bindPopup(`<strong>To:</strong> ${toPoint.name}`);
+        .bindPopup(`<strong>To:</strong> ${escapeHtml(toPoint.name)}`);
       markersRef.current.push(toMarker);
     }
   }, [fromPoint, toPoint]);

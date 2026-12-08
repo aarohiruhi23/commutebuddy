@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
+import { escapeHtml } from '../utils/sanitize';
 
 const legPalette = ['#2563EB', '#0D9488', '#D97706', '#7C3AED', '#EA580C'];
 
@@ -60,7 +61,7 @@ export default function RouteLegMap({ journey }) {
       })
         .addTo(map)
         .bindPopup(
-          `<strong>${isWalk ? 'Walking' : leg.routeName}</strong><br/>${leg.from.name} → ${leg.to.name}<br/>${leg.durationMin} mins`
+          `<strong>${isWalk ? 'Walking' : escapeHtml(leg.routeName)}</strong><br/>${escapeHtml(leg.from.name)} → ${escapeHtml(leg.to.name)}<br/>${Number(leg.durationMin)} mins`
         );
 
       // Add intermediate stop dots for transit legs
@@ -74,7 +75,7 @@ export default function RouteLegMap({ journey }) {
             weight: 2,
           })
             .addTo(map)
-            .bindTooltip(stop.name);
+            .bindTooltip(escapeHtml(stop.name));
         });
       }
 
@@ -89,7 +90,7 @@ export default function RouteLegMap({ journey }) {
         })
           .addTo(map)
           .bindPopup(
-            `<strong>${isTransfer ? 'Changing Stop' : 'Boarding Stop'}:</strong> ${leg.from.name}<br/>Take ${leg.routeName}`
+            `<strong>${isTransfer ? 'Changing Stop' : 'Boarding Stop'}:</strong> ${escapeHtml(leg.from.name)}<br/>Take ${escapeHtml(leg.routeName)}`
           );
       }
     });
@@ -103,7 +104,7 @@ export default function RouteLegMap({ journey }) {
         icon: createStopBadgeIcon('Start', '#0F172A'),
       })
         .addTo(map)
-        .bindPopup(`<strong>Start:</strong> ${firstLeg.from.name}`);
+        .bindPopup(`<strong>Start:</strong> ${escapeHtml(firstLeg.from.name)}`);
     }
 
     if (lastLeg?.to) {
@@ -111,7 +112,7 @@ export default function RouteLegMap({ journey }) {
         icon: createStopBadgeIcon('End', '#16A34A'),
       })
         .addTo(map)
-        .bindPopup(`<strong>Destination:</strong> ${lastLeg.to.name}`);
+        .bindPopup(`<strong>Destination:</strong> ${escapeHtml(lastLeg.to.name)}`);
     }
 
     if (allCoords.length > 0) {

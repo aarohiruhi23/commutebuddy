@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { PublicNavbar } from '../components/Navbar';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
+import { fetchUserProfile } from '../services/accountService';
 import { haversineDistanceM } from '../services/routingEngine';
 
 const MIN_SEND_INTERVAL_MS = 5000;
@@ -25,6 +26,7 @@ const MIN_DISTANCE_CHANGE_M = 15;
 export default function DriverPage() {
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
+  const [driverRole, setDriverRole] = useState(null);
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
   const [authError, setAuthError] = useState('');
   const [signingIn, setSigningIn] = useState(false);
@@ -76,36 +78,59 @@ export default function DriverPage() {
     };
   }, []);
 
-  // Load buses assigned to authenticated driver
+  // Load profile role & buses assigned to authenticated driver/admin
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase || !session?.user?.id) {
       setBuses([]);
+      setDriverRole(null);
       return undefined;
     }
 
     let active = true;
-    async function fetchDriverBuses() {
+    async function fetchDriverData() {
       setBusesLoading(true);
       setBusLoadError('');
-      const { data, error } = await supabase
-        .from('buses')
-        .select('id, bus_number, operator, is_active')
-        .eq('driver_id', session.user.id)
-        .order('bus_number');
 
-      if (!active) return;
-      if (error) {
-        setBusLoadError(error.message || 'Unable to load assigned buses.');
-      } else {
-        setBuses(data || []);
-        if (data && data.length > 0) {
-          setSelectedBusId((prev) => prev || data[0].id);
+      try {
+        const profile = await fetchUserProfile(session.user.id);
+        if (!active) return;
+        const resolvedRole = profile?.role || 'commuter';
+        setDriverRole(resolvedRole);
+
+        if (resolvedRole !== 'driver' && resolvedRole !== 'admin') {
+          setBuses([]);
+          setBusesLoading(false);
+          return;
         }
+
+        let query = supabase
+          .from('buses')
+          .select('id, bus_number, operator, is_active')
+          .order('bus_number');
+        if (resolvedRole !== 'admin') {
+          query = query.eq('driver_id', session.user.id);
+        }
+
+        const { data, error } = await query;
+        if (!active) return;
+        if (error) {
+          setBusLoadError(error.message || 'Unable to load assigned buses.');
+        } else {
+          setBuses(data || []);
+          if (data && data.length > 0) {
+            setSelectedBusId((prev) => prev || data[0].id);
+          }
+        }
+      } catch (err) {
+        if (active) {
+          setBusLoadError(err.message || 'Unable to verify driver role.');
+        }
+      } finally {
+        if (active) setBusesLoading(false);
       }
-      setBusesLoading(false);
     }
 
-    fetchDriverBuses();
+    fetchDriverData();
     return () => {
       active = false;
     };
@@ -531,12 +556,47 @@ export default function DriverPage() {
               </button>
             </form>
           </section>
+        ) : driverRole && driverRole !== 'driver' && driverRole !== 'admin' ? (
+          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
+            <div className="flex items-center gap-2.5 text-orange-600 dark:text-orange-400">
+              <ShieldAlert className="w-5 h-5" aria-hidden="true" />
+              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                Driver or Admin Role Required
+              </h2>
+            </div>
+            <p className="text-sm text-slate-600 dark:text-slate-300">
+              Your account ({session.user.email}) currently has the{' '}
+              <strong>{driverRole}</strong> role. An administrator must assign the{' '}
+              <code className="font-mono-tabular text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
+                driver
+              </code>{' '}
+              role to your profile before you can broadcast live bus GPS coordinates.
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                to="/dashboard"
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center"
+              >
+                Back to Dashboard
+              </Link>
+              <button
+                type="button"
+                onClick={handleDriverSignOut}
+                className="min-h-[40px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5"
+              >
+                <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          </section>
         ) : (
           /* Authenticated Driver Sharing Console */
           <section className="space-y-5">
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
               <div>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Signed in as</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Signed in ({driverRole || 'driver'})
+                </p>
                 <p className="text-sm font-semibold text-slate-900 dark:text-white">
                   {session.user.email}
                 </p>

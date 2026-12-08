@@ -8,6 +8,25 @@ import {
 } from '../data/demoData';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 import {
+  createSavedRouteDb,
+  deleteSavedRouteDb,
+  fetchSavedRoutesDb,
+  fetchUserProfile,
+  setDefaultSavedRouteDb,
+  updateUserProfileDb,
+  uploadAvatarDb,
+} from '../services/accountService';
+import {
+  createCommunityReportDb,
+  deleteCommunityReportDb,
+  fetchCommunityData,
+  flagReportDb,
+  formatTrustLevel,
+  isWithinEditWindow,
+  updateCommunityReportDb,
+  voteOnReportDb,
+} from '../services/communityService';
+import {
   createTrackedTripDb,
   deleteTrackedTripDb,
   fetchUserNotificationData,
@@ -61,12 +80,114 @@ const demoStopOptions = bus56Stops.map((s) => ({
   longitude: s.coords[1],
 }));
 
-export function AppProvider({ children }) {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [user, setUser] = useState(demoUser);
+function buildInitialDemoSavedRoutes() {
+  return demoSavedRoutes.map((item) => ({
+    ...item,
+    fromLocation:
+      item.from === 'Golabari Crossing'
+        ? { name: 'Golabari Crossing', lat: 22.5968, lng: 88.3455 }
+        : initialFrom,
+    toLocation: initialTo,
+    journeyData: null,
+  }));
+}
 
-  // Supabase Auth session (used for Phase 4 RLS-protected notifications & push subscriptions when configured)
+function buildDemoCommunityReports() {
+  const now = Date.now();
+  return [
+    {
+      id: 'rep_demo_1',
+      userId: 'usr_commuter_ravi',
+      busId: '56000000-0000-4000-8000-000000000056',
+      stopId: 'stop_5',
+      busNumber: 'Bus 56',
+      stopName: 'Howrah Bridge (Rabindra Setu)',
+      reportType: 'bus_delayed',
+      crowdLevel: null,
+      note: 'Slow-moving traffic on Rabindra Setu approach lanes, ~6 min delay.',
+      createdAt: new Date(now - 6 * 60 * 1000).toISOString(),
+      expiresAt: new Date(now + 39 * 60 * 1000).toISOString(),
+      status: 'active',
+      confirmCount: 4,
+      disputeCount: 0,
+      reporterScore: 14,
+      reporterTrustLevel: 'Trusted',
+      source: 'community',
+      flagCount: 0,
+    },
+    {
+      id: 'rep_demo_2',
+      userId: 'usr_commuter_meera',
+      busId: '56000000-0000-4000-8000-000000000056',
+      stopId: 'stop_2',
+      busNumber: 'Bus 56',
+      stopName: 'Golabari Crossing',
+      reportType: 'overcrowded',
+      crowdLevel: 'standing_room',
+      note: 'Morning office rush — standing room available near rear door.',
+      createdAt: new Date(now - 14 * 60 * 1000).toISOString(),
+      expiresAt: new Date(now + 31 * 60 * 1000).toISOString(),
+      status: 'active',
+      confirmCount: 2,
+      disputeCount: 0,
+      reporterScore: 5,
+      reporterTrustLevel: 'Regular',
+      source: 'community',
+      flagCount: 0,
+    },
+    {
+      id: 'rep_demo_3',
+      userId: 'usr_commuter_new',
+      busId: '56000000-0000-4000-8000-000000000056',
+      stopId: 'stop_8',
+      busNumber: 'Bus 56',
+      stopName: 'Esplanade Bus Terminus',
+      reportType: 'bus_arrived',
+      crowdLevel: null,
+      note: 'Spotted a bus pulling into Bay 4.',
+      createdAt: new Date(now - 4 * 60 * 1000).toISOString(),
+      expiresAt: new Date(now + 41 * 60 * 1000).toISOString(),
+      status: 'active',
+      confirmCount: 0,
+      disputeCount: 0,
+      reporterScore: 0,
+      reporterTrustLevel: 'New',
+      source: 'community',
+      flagCount: 0,
+    },
+  ];
+}
+
+const demoDisruptions = [
+  {
+    id: 'disr_demo_1',
+    bus_id: '56000000-0000-4000-8000-000000000056',
+    title: 'Peak-hour congestion near Howrah Bridge',
+    description:
+      'Morning lane maintenance on Rabindra Setu may add 5–8 minutes for buses heading toward BBD Bag and Esplanade.',
+    severity: 'warning',
+    starts_at: new Date().toISOString(),
+    ends_at: null,
+    source: 'official',
+    is_active: true,
+  },
+];
+
+function roleLabel(role) {
+  if (role === 'admin') return 'Administrator';
+  if (role === 'driver') return 'Bus Operator';
+  return 'Daily Commuter';
+}
+
+export function AppProvider({ children }) {
+  const [demoAuthenticated, setDemoAuthenticated] = useState(false);
   const [supabaseSession, setSupabaseSession] = useState(null);
+  const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
+  const [passwordRecoveryMode, setPasswordRecoveryMode] = useState(false);
+  const [pendingVerificationEmail, setPendingVerificationEmail] = useState('');
+
+  const [user, setUser] = useState(demoUser);
+  const [userRole, setUserRole] = useState('commuter');
   const [dbBuses, setDbBuses] = useState(demoBusOptions);
   const [dbStops, setDbStops] = useState(demoStopOptions);
 
@@ -81,7 +202,6 @@ export function AppProvider({ children }) {
     selectedJourney: null,
   });
 
-  // Active bus tracking target (passed from Route Details "Track this bus" to BusTrackingPage)
   const [trackingTarget, setTrackingTarget] = useState({
     busNumber: 'Bus 56',
     boardingStopName: 'Salkia School Road',
@@ -90,19 +210,15 @@ export function AppProvider({ children }) {
 
   const [recentSearches, setRecentSearches] = useState(initialRecentSearches);
   const [savedRoutes, setSavedRoutes] = useState(() =>
-    demoSavedRoutes.map((item) => ({
-      ...item,
-      fromLocation:
-        item.from === 'Golabari Crossing'
-          ? { name: 'Golabari Crossing', lat: 22.5968, lng: 88.3455 }
-          : initialFrom,
-      toLocation: initialTo,
-      journeyData: null,
-    }))
+    isSupabaseConfigured ? [] : buildInitialDemoSavedRoutes()
   );
 
-  const [notifications, setNotifications] = useState(demoNotifications);
-  const [trackedTrips, setTrackedTrips] = useState(demoTrackedTrips);
+  const [notifications, setNotifications] = useState(() =>
+    isSupabaseConfigured ? [] : demoNotifications
+  );
+  const [trackedTrips, setTrackedTrips] = useState(() =>
+    isSupabaseConfigured ? [] : demoTrackedTrips
+  );
   const [quietHours, setQuietHours] = useState({ start: '', end: '' });
   const [notificationPrefs, setNotificationPrefs] = useState({
     before15: true,
@@ -112,9 +228,18 @@ export function AppProvider({ children }) {
     trackingUnavailable: true,
   });
 
+  // Phase 5: Community Reports, Votes, Flags & Disruptions
+  const [communityReports, setCommunityReports] = useState(() =>
+    isSupabaseConfigured ? [] : buildDemoCommunityReports()
+  );
+  const [disruptions, setDisruptions] = useState(() =>
+    isSupabaseConfigured ? [] : demoDisruptions
+  );
+  const [userReportVotes, setUserReportVotes] = useState({});
+  const [userFlaggedReportIds, setUserFlaggedReportIds] = useState([]);
+
   const [busAlertSet, setBusAlertSet] = useState(false);
 
-  // User preferences & Dark mode (syncs `.dark` class on <html>, stored in React state only)
   const [preferences, setPreferences] = useState({
     pushPermission: false,
     preferredModes: ['Bus', 'Metro'],
@@ -123,6 +248,15 @@ export function AppProvider({ children }) {
   });
 
   const notifChannelRef = useRef(null);
+  const communityChannelRef = useRef(null);
+
+  const isDemoMode = !isSupabaseConfigured;
+  const isAuthenticated = isSupabaseConfigured
+    ? Boolean(supabaseSession?.user)
+    : demoAuthenticated;
+  const emailVerified = isSupabaseConfigured
+    ? Boolean(supabaseSession?.user?.email_confirmed_at)
+    : true;
 
   useEffect(() => {
     const root = document.documentElement;
@@ -133,51 +267,181 @@ export function AppProvider({ children }) {
     }
   }, [preferences.darkMode]);
 
-  // Listen to Supabase Auth session when configured
+  // Listen to Supabase Auth session when configured (zero redirect flicker)
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) return undefined;
-
-    supabase.auth.getSession().then(({ data }) => {
-      setSupabaseSession(data?.session || null);
-    });
-
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSupabaseSession(nextSession || null);
-    });
-
-    return () => {
-      listener?.subscription?.unsubscribe();
-    };
-  }, []);
-
-  // Load notifications, preferences, tracked_trips & subscribe to Realtime `notifications`
-  useEffect(() => {
-    const supaUserId = supabaseSession?.user?.id;
-    if (!isSupabaseConfigured || !supabase || !supaUserId) {
+    if (!isSupabaseConfigured || !supabase) {
+      setAuthLoading(false);
       return undefined;
     }
 
     let active = true;
 
-    async function hydrateFromSupabase() {
-      try {
-        const data = await fetchUserNotificationData(supaUserId);
-        if (!active || !data) return;
-
-        if (data.notifications) setNotifications(data.notifications);
-        if (data.preferencesData) {
-          setNotificationPrefs(data.preferencesData.prefs);
-          setQuietHours(data.preferencesData.quietHours);
+    supabase.auth
+      .getSession()
+      .then(async ({ data }) => {
+        if (!active) return;
+        const session = data?.session || null;
+        setSupabaseSession(session);
+        if (session?.user?.id) {
+          try {
+            const prof = await fetchUserProfile(session.user.id);
+            if (active && prof) {
+              setUserRole(prof.role || 'commuter');
+            }
+          } catch {
+            // Non-blocking fallback to commuter
+          }
         }
-        if (data.trackedTrips) setTrackedTrips(data.trackedTrips);
-        if (data.buses?.length) setDbBuses(data.buses);
-        if (data.stops?.length) setDbStops(data.stops);
+        if (active) setAuthLoading(false);
+      })
+      .catch(() => {
+        if (active) setAuthLoading(false);
+      });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (!active) return;
+      if (event === 'PASSWORD_RECOVERY') {
+        setPasswordRecoveryMode(true);
+      } else if (event === 'SIGNED_OUT') {
+        setPasswordRecoveryMode(false);
+      }
+      setSupabaseSession(nextSession || null);
+      if (!nextSession) {
+        setUserRole('commuter');
+      }
+    });
+
+    return () => {
+      active = false;
+      listener?.subscription?.unsubscribe();
+    };
+  }, []);
+
+  // Hydrate public community reports & disruptions (and subscribe to Realtime)
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return undefined;
+
+    let active = true;
+
+    async function loadCommunity() {
+      try {
+        const res = await fetchCommunityData(supabaseSession?.user?.id || null);
+        if (!active || !res) return;
+        setCommunityReports(res.reports);
+        setDisruptions(res.disruptions);
+        setUserReportVotes(res.userVotes);
+        setUserFlaggedReportIds(res.userFlags);
       } catch {
-        // Keep demo fallback cleanly if tables are not yet migrated
+        // Keep clean empty state if community tables are not migrated yet
       }
     }
 
-    hydrateFromSupabase();
+    loadCommunity();
+
+    if (communityChannelRef.current) {
+      supabase.removeChannel(communityChannelRef.current);
+      communityChannelRef.current = null;
+    }
+
+    const channel = supabase
+      .channel('community-updates-feed')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'community_reports' },
+        () => {
+          loadCommunity();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'disruptions' },
+        () => {
+          loadCommunity();
+        }
+      )
+      .subscribe();
+
+    communityChannelRef.current = channel;
+
+    return () => {
+      active = false;
+      if (communityChannelRef.current && supabase) {
+        supabase.removeChannel(communityChannelRef.current);
+        communityChannelRef.current = null;
+      }
+    };
+  }, [supabaseSession?.user?.id]);
+
+  // Hydrate authenticated user's profile, saved routes, preferences & notifications
+  useEffect(() => {
+    const supaUser = supabaseSession?.user;
+    if (!isSupabaseConfigured || !supabase || !supaUser?.id) {
+      return undefined;
+    }
+
+    const supaUserId = supaUser.id;
+    let active = true;
+
+    async function hydrateUserAccount() {
+      try {
+        const [profileRow, savedList, notifData] = await Promise.all([
+          fetchUserProfile(supaUserId).catch(() => null),
+          fetchSavedRoutesDb(supaUserId).catch(() => null),
+          fetchUserNotificationData(supaUserId).catch(() => null),
+        ]);
+
+        if (!active) return;
+
+        const metaName = supaUser.user_metadata?.full_name || supaUser.user_metadata?.name;
+        const emailFallbackName = supaUser.email
+          ? supaUser.email.split('@')[0].replace(/[._-]+/g, ' ')
+          : 'Commuter';
+
+        const resolvedRole = profileRow?.role || 'commuter';
+        setUserRole(resolvedRole);
+
+        setUser({
+          id: supaUserId,
+          name: profileRow?.full_name || metaName || emailFallbackName,
+          email: supaUser.email || '',
+          avatarUrl: profileRow?.avatar_url || demoUser.avatarUrl,
+          commuterLabel: roleLabel(resolvedRole),
+          homeArea: profileRow?.home_area || 'Kolkata',
+          role: resolvedRole,
+        });
+
+        if (profileRow) {
+          setPreferences((prev) => ({
+            ...prev,
+            language: profileRow.preferred_language || prev.language,
+            preferredModes:
+              Array.isArray(profileRow.preferred_modes) && profileRow.preferred_modes.length > 0
+                ? profileRow.preferred_modes
+                : prev.preferredModes,
+            darkMode: Boolean(profileRow.dark_mode),
+          }));
+        }
+
+        if (Array.isArray(savedList)) {
+          setSavedRoutes(savedList);
+        }
+
+        if (notifData) {
+          if (notifData.notifications) setNotifications(notifData.notifications);
+          if (notifData.preferencesData) {
+            setNotificationPrefs(notifData.preferencesData.prefs);
+            setQuietHours(notifData.preferencesData.quietHours);
+          }
+          if (notifData.trackedTrips) setTrackedTrips(notifData.trackedTrips);
+          if (notifData.buses?.length) setDbBuses(notifData.buses);
+          if (notifData.stops?.length) setDbStops(notifData.stops);
+        }
+      } catch {
+        // Non-blocking hydration fallback
+      }
+    }
+
+    hydrateUserAccount();
 
     if (notifChannelRef.current) {
       supabase.removeChannel(notifChannelRef.current);
@@ -221,11 +485,31 @@ export function AppProvider({ children }) {
         notifChannelRef.current = null;
       }
     };
-  }, [supabaseSession?.user?.id]);
+  }, [supabaseSession?.user?.id, supabaseSession?.user?.email]);
 
-  // Simulated login: any valid-looking email/password succeeds
-  const login = ({ email }) => {
+  // Real Supabase login when configured, or explicit Demo login when unconfigured
+  const login = async ({ email, password }) => {
     const cleanEmail = email.trim();
+    if (isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password,
+      });
+      if (error) {
+        throw error;
+      }
+      setSupabaseSession(data.session || null);
+      if (data.user?.id) {
+        try {
+          const prof = await fetchUserProfile(data.user.id);
+          if (prof?.role) setUserRole(prof.role);
+        } catch {
+          // Non-blocking
+        }
+      }
+      return { user: data.user, session: data.session };
+    }
+
     const inferredName =
       cleanEmail.toLowerCase() === demoUser.email.toLowerCase()
         ? demoUser.name
@@ -238,25 +522,169 @@ export function AppProvider({ children }) {
       ...demoUser,
       name: inferredName || demoUser.name,
       email: cleanEmail,
+      role: 'commuter',
     });
-    setIsAuthenticated(true);
+    setUserRole('commuter');
+    setDemoAuthenticated(true);
+    return { user: demoUser, session: null };
   };
 
-  const register = ({ name, email }) => {
+  const register = async ({ name, email, password }) => {
+    const cleanName = name.trim();
+    const cleanEmail = email.trim();
+
+    if (isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password,
+        options: {
+          data: { full_name: cleanName },
+          emailRedirectTo: `${window.location.origin}/dashboard`,
+        },
+      });
+      if (error) {
+        throw error;
+      }
+      if (data.session) {
+        setSupabaseSession(data.session);
+      } else {
+        setPendingVerificationEmail(cleanEmail);
+      }
+      return {
+        user: data.user,
+        session: data.session,
+        needsEmailVerification: !data.session,
+      };
+    }
+
     setUser({
       ...demoUser,
-      name: name.trim(),
-      email: email.trim(),
+      name: cleanName,
+      email: cleanEmail,
+      role: 'commuter',
     });
-    setIsAuthenticated(true);
+    setUserRole('commuter');
+    setDemoAuthenticated(true);
+    return { user: demoUser, session: null, needsEmailVerification: false };
   };
 
-  const logout = () => {
-    setIsAuthenticated(false);
+  const enterDemoMode = () => {
+    if (isSupabaseConfigured) return;
+    setUser({ ...demoUser, role: 'commuter' });
+    setUserRole('commuter');
+    setDemoAuthenticated(true);
   };
 
-  const updateProfile = (updates) => {
+  const signInWithGoogle = async () => {
+    if (!isSupabaseConfigured || !supabase) {
+      throw new Error('Google Sign-In requires Supabase configuration.');
+    }
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: `${window.location.origin}/dashboard`,
+      },
+    });
+    if (error) throw error;
+  };
+
+  const requestPasswordReset = async (email) => {
+    if (!isSupabaseConfigured || !supabase) {
+      throw new Error('Password reset requires a live Supabase connection.');
+    }
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    if (error) throw error;
+    return true;
+  };
+
+  const updatePassword = async (newPassword) => {
+    if (!isSupabaseConfigured || !supabase) {
+      return true;
+    }
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) throw error;
+    setPasswordRecoveryMode(false);
+    return true;
+  };
+
+  const resendVerificationEmail = async (email) => {
+    if (!isSupabaseConfigured || !supabase) return true;
+    const targetEmail = (email || pendingVerificationEmail || user.email || '').trim();
+    if (!targetEmail) {
+      throw new Error('Email address is required to resend verification.');
+    }
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email: targetEmail,
+      options: {
+        emailRedirectTo: `${window.location.origin}/dashboard`,
+      },
+    });
+    if (error) throw error;
+    return true;
+  };
+
+  const logout = async () => {
+    if (supabase && notifChannelRef.current) {
+      supabase.removeChannel(notifChannelRef.current);
+      notifChannelRef.current = null;
+    }
+    if (supabase && communityChannelRef.current) {
+      supabase.removeChannel(communityChannelRef.current);
+      communityChannelRef.current = null;
+    }
+
+    if (isSupabaseConfigured && supabase) {
+      await supabase.auth.signOut().catch(() => {});
+    }
+
+    setSupabaseSession(null);
+    setDemoAuthenticated(false);
+    setPasswordRecoveryMode(false);
+    setUserRole('commuter');
+    setBusAlertSet(false);
+    setUserReportVotes({});
+    setUserFlaggedReportIds([]);
+    setUser(demoUser);
+
+    if (isSupabaseConfigured) {
+      setSavedRoutes([]);
+      setNotifications([]);
+      setTrackedTrips([]);
+    }
+  };
+
+  const updateProfile = async (updates) => {
+    const supaUserId = supabaseSession?.user?.id;
+    if (isSupabaseConfigured && supabase && supaUserId) {
+      const saved = await updateUserProfileDb(supaUserId, {
+        full_name: updates.name,
+        home_area: updates.homeArea,
+        avatar_url: updates.avatarUrl,
+      });
+      setUser((prev) => ({
+        ...prev,
+        ...(updates.name !== undefined ? { name: saved?.full_name || updates.name } : {}),
+        ...(updates.homeArea !== undefined ? { homeArea: saved?.home_area || updates.homeArea } : {}),
+        ...(updates.avatarUrl !== undefined ? { avatarUrl: saved?.avatar_url || updates.avatarUrl } : {}),
+      }));
+      return saved;
+    }
+
     setUser((prev) => ({ ...prev, ...updates }));
+    return null;
+  };
+
+  const uploadAvatar = async (file) => {
+    const supaUserId = supabaseSession?.user?.id;
+    if (!isSupabaseConfigured || !supabase || !supaUserId) {
+      throw new Error('Avatar upload requires a signed-in Supabase account.');
+    }
+    const url = await uploadAvatarDb(supaUserId, file);
+    setUser((prev) => ({ ...prev, avatarUrl: url }));
+    return url;
   };
 
   const updateJourney = (updates) => {
@@ -289,33 +717,58 @@ export function AppProvider({ children }) {
     });
   };
 
-  // Saved routes actions (Phase 2 stores full journeyData object)
-  const addSavedRoute = (routeData) => {
+  const addSavedRoute = async (routeData) => {
+    const supaUserId = supabaseSession?.user?.id;
+    if (isSupabaseConfigured && supabase && supaUserId) {
+      const makeDefault = savedRoutes.length === 0;
+      const created = await createSavedRouteDb(supaUserId, routeData, makeDefault);
+      if (created) {
+        setSavedRoutes((prev) => [created, ...prev]);
+        return created;
+      }
+    }
+
     const newRoute = {
       id: `saved_${Date.now()}`,
       isDefault: savedRoutes.length === 0,
       ...routeData,
     };
     setSavedRoutes((prev) => [newRoute, ...prev]);
+    return newRoute;
   };
 
-  const deleteSavedRoute = (id) => {
-    setSavedRoutes((prev) => {
-      const remaining = prev.filter((r) => r.id !== id);
-      if (remaining.length > 0 && !remaining.some((r) => r.isDefault)) {
-        remaining[0] = { ...remaining[0], isDefault: true };
+  const deleteSavedRoute = async (id) => {
+    const supaUserId = supabaseSession?.user?.id;
+    const previous = savedRoutes;
+    const remaining = previous.filter((r) => r.id !== id);
+    const nextFallbackDefault =
+      remaining.length > 0 && !remaining.some((r) => r.isDefault) ? remaining[0] : null;
+
+    if (nextFallbackDefault) {
+      remaining[0] = { ...remaining[0], isDefault: true };
+    }
+    setSavedRoutes(remaining);
+
+    if (isSupabaseConfigured && supabase && supaUserId) {
+      await deleteSavedRouteDb(supaUserId, id);
+      if (nextFallbackDefault) {
+        await setDefaultSavedRouteDb(nextFallbackDefault.id).catch(() => {});
       }
-      return remaining;
-    });
+    }
   };
 
-  const setDefaultSavedRoute = (id) => {
+  const setDefaultSavedRoute = async (id) => {
     setSavedRoutes((prev) =>
       prev.map((route) => ({
         ...route,
         isDefault: route.id === id,
       }))
     );
+
+    const supaUserId = supabaseSession?.user?.id;
+    if (isSupabaseConfigured && supabase && supaUserId) {
+      await setDefaultSavedRouteDb(id);
+    }
   };
 
   const markNotificationRead = async (id) => {
@@ -404,9 +857,16 @@ export function AppProvider({ children }) {
     }
   };
 
+  const ensureVerifiedForAction = () => {
+    if (isSupabaseConfigured && supabaseSession?.user && !emailVerified) {
+      throw new Error('Please verify your email address before performing this action.');
+    }
+  };
+
   const addTrackedTrip = async (tripInput) => {
+    ensureVerifiedForAction();
     const supaUserId = supabaseSession?.user?.id;
-    if (supaUserId) {
+    if (isSupabaseConfigured && supabase && supaUserId) {
       const created = await createTrackedTripDb(supaUserId, tripInput);
       if (created) {
         setTrackedTrips((prev) => [created, ...prev]);
@@ -452,25 +912,225 @@ export function AppProvider({ children }) {
     }
   };
 
-  const updatePreferences = (updates) => {
+  // Phase 5 Actions: Community Reports, Votes & Flags
+  const currentActorId = supabaseSession?.user?.id || user.id;
+
+  const submitCommunityReport = async (payload) => {
+    ensureVerifiedForAction();
+    const supaUserId = supabaseSession?.user?.id;
+    if (isSupabaseConfigured && supabase && supaUserId) {
+      await createCommunityReportDb(supaUserId, payload);
+      const fresh = await fetchCommunityData(supaUserId);
+      if (fresh) setCommunityReports(fresh.reports);
+      return true;
+    }
+
+    // Demo-mode rate limit mirroring DB trigger (max 5 reports/hour)
+    const oneHourAgo = Date.now() - 60 * 60 * 1000;
+    const recentMine = communityReports.filter(
+      (r) => r.userId === currentActorId && new Date(r.createdAt).getTime() > oneHourAgo
+    );
+    if (recentMine.length >= 5) {
+      throw new Error('Rate limit exceeded: you can submit at most 5 reports per hour.');
+    }
+
+    const nowIso = new Date().toISOString();
+    const expiresIso = new Date(Date.now() + 45 * 60 * 1000).toISOString();
+    const created = {
+      id: `rep_${Date.now()}`,
+      userId: currentActorId,
+      busId: payload.busId || dbBuses[0]?.id || null,
+      routeId: payload.routeId || null,
+      stopId: payload.stopId || null,
+      busNumber: payload.busNumber || 'Bus 56',
+      stopName: payload.stopName || 'Salkia School Road',
+      reportType: payload.reportType,
+      crowdLevel: payload.reportType === 'overcrowded' ? payload.crowdLevel || 'standing_room' : null,
+      note: payload.note?.trim().slice(0, 200) || '',
+      latitude: payload.latitude ?? null,
+      longitude: payload.longitude ?? null,
+      createdAt: nowIso,
+      expiresAt: expiresIso,
+      status: 'active',
+      confirmCount: 0,
+      disputeCount: 0,
+      reporterScore: 2,
+      reporterTrustLevel: formatTrustLevel(2),
+      source: 'community',
+      flagCount: 0,
+    };
+
+    setCommunityReports((prev) => [created, ...prev]);
+    return created;
+  };
+
+  const editCommunityReport = async (reportId, updates) => {
+    ensureVerifiedForAction();
+    const target = communityReports.find((r) => r.id === reportId);
+    if (!target || target.userId !== currentActorId || !isWithinEditWindow(target.createdAt)) {
+      throw new Error('Reports can only be edited by their author within 5 minutes.');
+    }
+
+    const supaUserId = supabaseSession?.user?.id;
+    if (isSupabaseConfigured && supabase && supaUserId) {
+      await updateCommunityReportDb(supaUserId, reportId, updates);
+      const fresh = await fetchCommunityData(supaUserId);
+      if (fresh) setCommunityReports(fresh.reports);
+      return;
+    }
+
+    setCommunityReports((prev) =>
+      prev.map((r) =>
+        r.id === reportId
+          ? {
+              ...r,
+              reportType: updates.reportType,
+              crowdLevel:
+                updates.reportType === 'overcrowded'
+                  ? updates.crowdLevel || 'standing_room'
+                  : null,
+              note: updates.note?.trim().slice(0, 200) || '',
+            }
+          : r
+      )
+    );
+  };
+
+  const deleteCommunityReport = async (reportId) => {
+    ensureVerifiedForAction();
+    const target = communityReports.find((r) => r.id === reportId);
+    if (!target || target.userId !== currentActorId || !isWithinEditWindow(target.createdAt)) {
+      throw new Error('Reports can only be deleted by their author within 5 minutes.');
+    }
+
+    const supaUserId = supabaseSession?.user?.id;
+    if (isSupabaseConfigured && supabase && supaUserId) {
+      await deleteCommunityReportDb(supaUserId, reportId);
+      setCommunityReports((prev) => prev.filter((r) => r.id !== reportId));
+      return;
+    }
+
+    setCommunityReports((prev) => prev.filter((r) => r.id !== reportId));
+  };
+
+  const voteOnCommunityReport = async (reportId, vote) => {
+    ensureVerifiedForAction();
+    const target = communityReports.find((r) => r.id === reportId);
+    if (!target) return;
+    if (target.userId === currentActorId) {
+      throw new Error('You cannot vote on your own report.');
+    }
+
+    const prevVote = userReportVotes[reportId] || null;
+    if (prevVote === vote) return;
+
+    const supaUserId = supabaseSession?.user?.id;
+    if (isSupabaseConfigured && supabase && supaUserId) {
+      await voteOnReportDb(supaUserId, reportId, vote);
+      const fresh = await fetchCommunityData(supaUserId);
+      if (fresh) {
+        setCommunityReports(fresh.reports);
+        setUserReportVotes(fresh.userVotes);
+      }
+      return;
+    }
+
+    setUserReportVotes((prev) => ({ ...prev, [reportId]: vote }));
+    setCommunityReports((prev) =>
+      prev.map((r) => {
+        if (r.id !== reportId) return r;
+        let confirms = r.confirmCount;
+        let disputes = r.disputeCount;
+        if (prevVote === 'confirm') confirms = Math.max(0, confirms - 1);
+        if (prevVote === 'dispute') disputes = Math.max(0, disputes - 1);
+        if (vote === 'confirm') confirms += 1;
+        if (vote === 'dispute') disputes += 1;
+        return { ...r, confirmCount: confirms, disputeCount: disputes };
+      })
+    );
+  };
+
+  const flagCommunityReport = async (reportId, reason = 'inaccurate') => {
+    ensureVerifiedForAction();
+    if (userFlaggedReportIds.includes(reportId)) return;
+
+    const supaUserId = supabaseSession?.user?.id;
+    if (isSupabaseConfigured && supabase && supaUserId) {
+      await flagReportDb(supaUserId, reportId, reason);
+      const fresh = await fetchCommunityData(supaUserId);
+      if (fresh) {
+        setCommunityReports(fresh.reports);
+        setUserFlaggedReportIds(fresh.userFlags);
+      }
+      return;
+    }
+
+    setUserFlaggedReportIds((prev) => [...prev, reportId]);
+    setCommunityReports((prev) =>
+      prev
+        .map((r) => {
+          if (r.id !== reportId) return r;
+          const nextFlags = (r.flagCount || 0) + 1;
+          return {
+            ...r,
+            flagCount: nextFlags,
+            status: nextFlags >= 3 ? 'hidden' : r.status,
+          };
+        })
+        .filter((r) => r.status === 'active')
+    );
+  };
+
+  const updatePreferences = async (updates) => {
     setPreferences((prev) => ({ ...prev, ...updates }));
+
+    const supaUserId = supabaseSession?.user?.id;
+    if (isSupabaseConfigured && supabase && supaUserId) {
+      try {
+        await updateUserProfileDb(supaUserId, {
+          ...(updates.language !== undefined ? { preferred_language: updates.language } : {}),
+          ...(updates.preferredModes !== undefined
+            ? { preferred_modes: updates.preferredModes }
+            : {}),
+          ...(updates.darkMode !== undefined ? { dark_mode: updates.darkMode } : {}),
+        });
+      } catch {
+        // Non-blocking optimistic UI update
+      }
+    }
   };
 
   const unreadCount = notifications.filter((n) => !n.read).length;
   const defaultRoute = savedRoutes.find((r) => r.isDefault) || savedRoutes[0] || null;
+  const activeCommunityReports = communityReports.filter(
+    (r) => r.status === 'active' && new Date(r.expiresAt).getTime() > Date.now()
+  );
 
   return (
     <AppContext.Provider
       value={{
+        isDemoMode,
         isAuthenticated,
+        authLoading,
+        emailVerified,
+        userRole,
+        passwordRecoveryMode,
+        pendingVerificationEmail,
         user,
+        currentActorId,
         supabaseSession,
         dbBuses,
         dbStops,
         login,
         register,
+        enterDemoMode,
+        signInWithGoogle,
+        requestPasswordReset,
+        updatePassword,
+        resendVerificationEmail,
         logout,
         updateProfile,
+        uploadAvatar,
         journey,
         updateJourney,
         trackingTarget,
@@ -500,6 +1160,16 @@ export function AppProvider({ children }) {
         triggerBusAlert,
         preferences,
         updatePreferences,
+        // Phase 5: Community & Disruptions
+        communityReports: activeCommunityReports,
+        disruptions,
+        userReportVotes,
+        userFlaggedReportIds,
+        submitCommunityReport,
+        editCommunityReport,
+        deleteCommunityReport,
+        voteOnCommunityReport,
+        flagCommunityReport,
       }}
     >
       {children}

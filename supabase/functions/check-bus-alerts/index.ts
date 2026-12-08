@@ -2,20 +2,17 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
 
 /**
- * CommuteBuddy Phase 4 Edge Function: check-bus-alerts
+ * CommuteBuddy Edge Function: check-bus-alerts
  * ---------------------------------------------------------------------------
  * Evaluates active `tracked_trips` against `latest_bus_locations`, calculates
  * route-snapped ETA, enforces quiet hours + daily deduplication (`notification_log`),
  * writes in-app alerts into `notifications` (broadcast via Realtime), and sends
  * browser Web Push notifications to all active `push_subscriptions` for the user.
  *
- * Required Edge Function Secrets (NEVER put in frontend code):
- * - SUPABASE_URL
- * - SUPABASE_SERVICE_ROLE_KEY
- * - VAPID_PUBLIC_KEY
- * - VAPID_PRIVATE_KEY
- * - VAPID_SUBJECT (e.g. "mailto:alerts@commutebuddy.app")
- * - APP_TIMEZONE (optional, defaults to "Asia/Kolkata")
+ * Security:
+ * - Restricts CORS to `ALLOWED_ORIGIN` (falls back to `APP_URL` if set).
+ * - Requires a valid Bearer token (`CRON_SECRET` or `SUPABASE_SERVICE_ROLE_KEY`).
+ * - Never leaks internal stack traces or secrets in HTTP responses.
  */
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
@@ -24,12 +21,33 @@ const VAPID_PUBLIC_KEY = Deno.env.get('VAPID_PUBLIC_KEY') ?? '';
 const VAPID_PRIVATE_KEY = Deno.env.get('VAPID_PRIVATE_KEY') ?? '';
 const VAPID_SUBJECT = Deno.env.get('VAPID_SUBJECT') ?? 'mailto:alerts@commutebuddy.app';
 const APP_TIMEZONE = Deno.env.get('APP_TIMEZONE') ?? 'Asia/Kolkata';
+const ALLOWED_ORIGIN = Deno.env.get('ALLOWED_ORIGIN') ?? Deno.env.get('APP_URL') ?? '';
+const CRON_SECRET = Deno.env.get('CRON_SECRET') ?? '';
 
 const FALLBACK_SPEED_KMH = 15;
 const PASSED_STOP_TOLERANCE_M = 60;
 
 if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
   webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+}
+
+function getCorsHeaders(req: Request): Record<string, string> {
+  const reqOrigin = req.headers.get('origin') ?? '';
+  const allowedList = ALLOWED_ORIGIN.split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+
+  const allowOrigin =
+    allowedList.length > 0 && allowedList.includes(reqOrigin)
+      ? reqOrigin
+      : allowedList[0] ?? 'https://commutebuddy.app';
+
+  return {
+    'Access-Control-Allow-Origin': allowOrigin,
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    Vary: 'Origin',
+  };
 }
 
 interface LatLng {
@@ -114,7 +132,11 @@ function computeStopEta(
 
   const remainingM = cumDist[targetIdx] - busRouteDistM;
   if (remainingM < -PASSED_STOP_TOLERANCE_M) {
-    return { passedStop: true, distanceMetersAway: Math.abs(Math.round(remainingM)), minutesAway: null };
+    return {
+      passedStop: true,
+      distanceMetersAway: Math.abs(Math.round(remainingM)),
+      minutesAway: null,
+    };
   }
 
   const distM = Math.max(0, Math.round(remainingM));
@@ -175,18 +197,29 @@ function isWithinWindow(currentHHMM: string, start: string | null, end: string |
   const e = toMinutes(end);
   if (cur === null || s === null || e === null) return false;
   if (s <= e) return cur >= s && cur <= e;
-  // Overnight span (e.g. 22:00 - 06:00)
   return cur >= s || cur <= e;
 }
 
 Deno.serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
+
   if (req.method === 'OPTIONS') {
-    return new Response('ok', {
-      headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-      },
-    });
+    return new Response('ok', { headers: corsHeaders });
+  }
+
+  if (req.method !== 'POST') {
+    return Response.json({ error: 'Method not allowed' }, { status: 405, headers: corsHeaders });
+  }
+
+  // Require valid cron/service-role authorization header
+  const authHeader = req.headers.get('authorization') ?? '';
+  const bearer = authHeader.replace(/^Bearer\s+/i, '').trim();
+  const validToken =
+    (CRON_SECRET && bearer === CRON_SECRET) ||
+    (SUPABASE_SERVICE_ROLE_KEY && bearer === SUPABASE_SERVICE_ROLE_KEY);
+
+  if (!validToken) {
+    return Response.json({ error: 'Unauthorized' }, { status: 401, headers: corsHeaders });
   }
 
   try {
@@ -196,7 +229,6 @@ Deno.serve(async (req) => {
 
     const clock = getLocalClock(APP_TIMEZONE);
 
-    // 1. Load active tracked trips
     const { data: trips, error: tripsErr } = await supabase
       .from('tracked_trips')
       .select(`
@@ -214,10 +246,12 @@ Deno.serve(async (req) => {
 
     if (tripsErr) throw tripsErr;
     if (!trips || trips.length === 0) {
-      return Response.json({ checked: 0, alertsSent: 0, note: 'No active tracked trips.' });
+      return Response.json(
+        { checked: 0, alertsSent: 0, note: 'No active tracked trips.' },
+        { headers: corsHeaders }
+      );
     }
 
-    // Cache route stops and latest locations per bus_id
     const busIds = [...new Set(trips.map((t) => t.bus_id))];
     const userIds = [...new Set(trips.map((t) => t.user_id))];
 
@@ -236,7 +270,6 @@ Deno.serve(async (req) => {
       subsByUser.set(s.user_id, list);
     }
 
-    // Fetch ordered route stops per bus
     const { data: routesData } = await supabase
       .from('bus_routes')
       .select('id, bus_id')
@@ -251,12 +284,23 @@ Deno.serve(async (req) => {
           .order('stop_order', { ascending: true })
       : { data: [] };
 
-    const stopsByBus = new Map<string, Array<{ id: string; name: string; latitude: number; longitude: number }>>();
+    const stopsByBus = new Map<
+      string,
+      Array<{ id: string; name: string; latitude: number; longitude: number }>
+    >();
     for (const route of routesData ?? []) {
       const ordered = (routeStopsData ?? [])
         .filter((rs) => rs.route_id === route.id && rs.bus_stops)
-        .map((rs) => rs.bus_stops as unknown as { id: string; name: string; latitude: number; longitude: number });
-      if (ordered.length > 0) {
+        .map(
+          (rs) =>
+            rs.bus_stops as unknown as {
+              id: string;
+              name: string;
+              latitude: number;
+              longitude: number;
+            }
+        );
+      if (ordered.length > 0 && route.bus_id) {
         stopsByBus.set(route.bus_id, ordered);
       }
     }
@@ -278,7 +322,6 @@ Deno.serve(async (req) => {
         quiet_hours_end: null,
       };
 
-      // Respect quiet hours if configured
       if (
         prefs.quiet_hours_start &&
         prefs.quiet_hours_end &&
@@ -331,7 +374,10 @@ Deno.serve(async (req) => {
         }
 
         if (eta && !eta.passedStop) {
-          if ((eta.distanceMetersAway <= 500 || (eta.minutesAway !== null && eta.minutesAway <= 2)) && prefs.notify_approaching) {
+          if (
+            (eta.distanceMetersAway <= 500 || (eta.minutesAway !== null && eta.minutesAway <= 2)) &&
+            prefs.notify_approaching
+          ) {
             candidateAlerts.push({
               type: 'approaching',
               title: `${bus.bus_number} is approaching ${stop.name}`,
@@ -354,7 +400,6 @@ Deno.serve(async (req) => {
       }
 
       for (const alert of candidateAlerts) {
-        // Deduplicate via notification_log UNIQUE (user_id, bus_id, stop_id, type, trip_date)
         const { error: logErr } = await supabase.from('notification_log').insert({
           user_id: trip.user_id,
           bus_id: bus.id,
@@ -364,13 +409,11 @@ Deno.serve(async (req) => {
         });
 
         if (logErr) {
-          // 23505 = already sent today for this user/bus/stop/type
           if (logErr.code === '23505') continue;
-          console.error('notification_log insert error:', logErr);
+          console.error('notification_log insert error:', logErr.code);
           continue;
         }
 
-        // Insert into notifications table (triggers Supabase Realtime)
         const { error: notifErr } = await supabase.from('notifications').insert({
           user_id: trip.user_id,
           type: alert.type,
@@ -381,10 +424,9 @@ Deno.serve(async (req) => {
         });
 
         if (notifErr) {
-          console.error('notifications insert error:', notifErr);
+          console.error('notifications insert error:', notifErr.code);
         }
 
-        // Send Web Push notifications to all registered devices for this user
         const userSubs = subsByUser.get(trip.user_id) ?? [];
         if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY && userSubs.length > 0) {
           for (const sub of userSubs) {
@@ -414,11 +456,10 @@ Deno.serve(async (req) => {
                 .eq('id', sub.id);
             } catch (pushErr: unknown) {
               const statusCode = (pushErr as { statusCode?: number })?.statusCode;
-              // Clean up expired or unsubscribed endpoints
               if (statusCode === 404 || statusCode === 410) {
                 await supabase.from('push_subscriptions').delete().eq('id', sub.id);
               } else {
-                console.error('webpush send error:', pushErr);
+                console.error('webpush send error:', statusCode ?? 'unknown');
               }
             }
           }
@@ -428,16 +469,19 @@ Deno.serve(async (req) => {
       }
     }
 
-    return Response.json({
-      checked: trips.length,
-      alertsSent,
-      checkedAt: new Date().toISOString(),
-    });
-  } catch (err: unknown) {
+    return Response.json(
+      {
+        checked: trips.length,
+        alertsSent,
+        checkedAt: new Date().toISOString(),
+      },
+      { headers: corsHeaders }
+    );
+  } catch (err) {
     console.error('check-bus-alerts error:', err);
     return Response.json(
-      { error: (err as Error)?.message ?? 'Internal Edge Function error' },
-      { status: 500 }
+      { error: 'Unable to process bus alerts right now.' },
+      { status: 500, headers: corsHeaders }
     );
   }
 });

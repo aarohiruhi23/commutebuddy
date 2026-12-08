@@ -312,6 +312,7 @@ export function useLiveBusTracking({ busNumber = 'Bus 56', selectedStopId = 'sto
     isLoading,
     isReconnecting,
     errorMsg,
+    busId: busRecord.id,
     busNumber: busRecord.bus_number || busNumber,
     busActive: busRecord.is_active,
     stops,

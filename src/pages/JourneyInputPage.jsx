@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
@@ -10,12 +10,18 @@ import {
   Map,
   MapPin,
   Navigation2,
+  WifiOff,
 } from 'lucide-react';
 import LocationAutocomplete from '../components/LocationAutocomplete';
 import MapLocationPicker from '../components/MapLocationPicker';
 import { useApp } from '../context/AppContext';
 import { reverseGeocode } from '../services/geocodingService';
-import { getNearestStopInfo, resolvePlaceToCoords } from '../services/localTransitProvider';
+import {
+  getNearestStopInfo,
+  getTransitDataStatus,
+  loadTransitDataset,
+  resolvePlaceToCoords,
+} from '../services/transitProvider';
 
 const timeModes = ['Depart now', 'Leave at', 'Arrive by'];
 
@@ -38,6 +44,17 @@ export default function JourneyInputPage() {
   const [geoNotice, setGeoNotice] = useState('');
   const [geoError, setGeoError] = useState('');
   const [formError, setFormError] = useState('');
+  const [transitStatus, setTransitStatus] = useState(() => getTransitDataStatus());
+
+  useEffect(() => {
+    let active = true;
+    loadTransitDataset().then(() => {
+      if (active) setTransitStatus(getTransitDataStatus());
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleSwap = () => {
     setFromLoc(toLoc);
@@ -162,14 +179,25 @@ export default function JourneyInputPage() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <div>
-        <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
-          Plan Your Journey
-        </h2>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-          Search any Kolkata location via OpenStreetMap, use GPS, or tap the map to find multi-modal
-          bus, train, and metro routes.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+            Plan Your Journey
+          </h2>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+            Search any Kolkata location via OpenStreetMap, use GPS, or tap the map to find multi-modal
+            bus, train, and metro routes.
+          </p>
+        </div>
+        {transitStatus.offlineNotice && (
+          <span
+            title={transitStatus.reason || 'Using bundled transit timetable'}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800 whitespace-nowrap"
+          >
+            <WifiOff className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Offline data</span>
+          </span>
+        )}
       </div>
 
       <form

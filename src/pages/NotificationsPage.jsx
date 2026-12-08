@@ -20,6 +20,7 @@ import NotificationItem from '../components/NotificationItem';
 import PWAInstallButton from '../components/PWAInstallButton';
 import { useApp } from '../context/AppContext';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
+import { sendTestNotificationViaEdge } from '../services/accountService';
 import {
   disablePushNotifications,
   enablePushNotifications,
@@ -68,6 +69,8 @@ const weekdayLabels = [
 
 export default function NotificationsPage() {
   const {
+    isDemoMode,
+    emailVerified,
     supabaseSession,
     dbBuses,
     dbStops,
@@ -118,6 +121,16 @@ export default function NotificationsPage() {
   useEffect(() => {
     setQuietDraft(quietHours);
   }, [quietHours]);
+
+  useEffect(() => {
+    setNewTrip((prev) => ({
+      ...prev,
+      busId: dbBuses.some((b) => b.id === prev.busId) ? prev.busId : dbBuses[0]?.id || prev.busId,
+      stopId: dbStops.some((s) => s.id === prev.stopId)
+        ? prev.stopId
+        : dbStops[0]?.id || prev.stopId,
+    }));
+  }, [dbBuses, dbStops]);
 
   useEffect(() => {
     let active = true;
@@ -181,20 +194,37 @@ export default function NotificationsPage() {
 
   const handleSendTestAlert = async () => {
     setPushError('');
+    setPushFeedback('');
     try {
-      await showLocalBusNotification({
-        title: 'Bus 56 is 5 mins away',
-        body: 'Head to Salkia School Road — Bus 56 is approaching.',
-        url: '/track',
-      });
-      addLocalNotification({
-        type: 'minutes_5',
-        title: 'Bus 56 is 5 mins away',
-        message: 'Test alert delivered via Service Worker for Salkia School Road.',
-        busNumber: 'Bus 56',
-        stopName: 'Salkia School Road',
-      });
-      setPushFeedback('Test notification sent via Service Worker.');
+      if (!isDemoMode && supabaseSession?.access_token) {
+        if (!emailVerified) {
+          throw new Error('Verify your email address before sending server push alerts.');
+        }
+        await sendTestNotificationViaEdge(supabaseSession.access_token, {
+          busNumber: dbBuses[0]?.bus_number || 'Bus 56',
+          stopName: dbStops[0]?.name || 'Salkia School Road',
+        });
+        setPushFeedback('Server-verified test notification sent and logged.');
+      }
+
+      if (window.Notification?.permission === 'granted') {
+        await showLocalBusNotification({
+          title: 'Bus 56 is 5 mins away',
+          body: 'Head to Salkia School Road — Bus 56 is approaching.',
+          url: '/track',
+        });
+      }
+
+      if (isDemoMode) {
+        addLocalNotification({
+          type: 'minutes_5',
+          title: 'Bus 56 is 5 mins away',
+          message: 'Test alert delivered via Service Worker for Salkia School Road.',
+          busNumber: 'Bus 56',
+          stopName: 'Salkia School Road',
+        });
+        setPushFeedback('Test notification sent via Service Worker.');
+      }
     } catch (err) {
       setPushError(err.message || 'Could not display test notification.');
     }

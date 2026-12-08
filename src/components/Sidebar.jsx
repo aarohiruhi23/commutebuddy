@@ -8,12 +8,13 @@ import {
   LogOut,
   MapPin,
   Radio,
+  ShieldAlert,
   User,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import PWAInstallButton from './PWAInstallButton';
 
-const navItems = [
+const baseNavItems = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/plan', label: 'Find Route', icon: Compass },
   { to: '/routes', label: 'Route Options', icon: MapPin },
@@ -25,11 +26,16 @@ const navItems = [
 ];
 
 export default function Sidebar() {
-  const { user, unreadCount, logout } = useApp();
+  const { user, userRole, unreadCount, logout } = useApp();
   const navigate = useNavigate();
 
-  const handleLogout = () => {
-    logout();
+  const navItems =
+    userRole === 'admin'
+      ? [...baseNavItems, { to: '/admin', label: 'Admin Console', icon: ShieldAlert }]
+      : baseNavItems;
+
+  const handleLogout = async () => {
+    await logout();
     navigate('/');
   };
 

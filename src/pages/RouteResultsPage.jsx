@@ -8,12 +8,13 @@ import {
   MapPinOff,
   TrainFront,
   TramFront,
+  WifiOff,
 } from 'lucide-react';
 import CompareRoutesModal from '../components/CompareRoutesModal';
 import RouteCard from '../components/RouteCard';
 import SkeletonCard from '../components/SkeletonCard';
 import { useApp } from '../context/AppContext';
-import { getRoutes } from '../services/transitProvider';
+import { getRoutes, getTransitDataStatus } from '../services/transitProvider';
 
 const sortOptions = [
   { id: 'fastest', label: 'Fastest' },
@@ -44,6 +45,7 @@ export default function RouteResultsPage() {
   const [errorMsg, setErrorMsg] = useState('');
   const [compareIds, setCompareIds] = useState([]);
   const [showCompareModal, setShowCompareModal] = useState(false);
+  const [offlineNotice, setOfflineNotice] = useState(() => getTransitDataStatus().offlineNotice);
 
   // Re-run routing engine whenever origin, destination, sort, modes, or time changes
   useEffect(() => {
@@ -73,6 +75,7 @@ export default function RouteResultsPage() {
         });
         if (!active) return;
         setResults(found);
+        setOfflineNotice(getTransitDataStatus().offlineNotice);
         setCompareIds((prev) => prev.filter((id) => found.some((r) => r.id === id)));
       } catch (err) {
         if (!active) return;
@@ -137,9 +140,17 @@ export default function RouteResultsPage() {
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>Change journey</span>
           </Link>
-          <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
-            {journey.from?.name || 'Salkia'} → {journey.to?.name || 'Esplanade'}
-          </h2>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+              {journey.from?.name || 'Salkia'} → {journey.to?.name || 'Esplanade'}
+            </h2>
+            {offlineNotice && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800 whitespace-nowrap">
+                <WifiOff className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Offline data</span>
+              </span>
+            )}
+          </div>
           <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
             {isLoading
               ? 'Calculating optimal multi-modal routes...'

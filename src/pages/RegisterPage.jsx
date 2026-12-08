@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowRight, Bus } from 'lucide-react';
+import { AlertCircle, ArrowRight, Bus, Loader2, Radio } from 'lucide-react';
 import { PublicNavbar } from '../components/Navbar';
 import { useApp } from '../context/AppContext';
 
+const env = (typeof import.meta !== 'undefined' && import.meta.env) || {};
+const GOOGLE_AUTH_ENABLED = env.VITE_GOOGLE_AUTH_ENABLED === 'true';
+
 export default function RegisterPage() {
-  const { register } = useApp();
+  const { register, signInWithGoogle, isDemoMode } = useApp();
   const navigate = useNavigate();
 
   const [form, setForm] = useState({
@@ -15,6 +18,8 @@ export default function RegisterPage() {
     confirmPassword: '',
   });
   const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const updateField = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -45,14 +50,37 @@ export default function RegisterPage() {
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    setSubmitError('');
     if (!validate()) return;
-    register({
-      name: form.name,
-      email: form.email,
-    });
-    navigate('/dashboard', { replace: true });
+
+    setSubmitting(true);
+    try {
+      const result = await register({
+        name: form.name,
+        email: form.email,
+        password: form.password,
+      });
+      if (result?.needsEmailVerification) {
+        navigate('/check-email', { replace: true });
+      } else {
+        navigate('/dashboard', { replace: true });
+      }
+    } catch (err) {
+      setSubmitError(err.message || 'Could not create your account. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setSubmitError('');
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      setSubmitError(err.message || 'Google sign-in could not be started.');
+    }
   };
 
   return (
@@ -61,9 +89,17 @@ export default function RegisterPage() {
 
       <main className="flex-1 flex items-center justify-center px-4 py-10 sm:py-12">
         <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-sm">
-          <div className="flex items-center gap-2.5 text-blue-600 dark:text-blue-400">
-            <Bus className="w-5 h-5" aria-hidden="true" />
-            <span className="text-sm font-semibold">Create Account</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 text-blue-600 dark:text-blue-400">
+              <Bus className="w-5 h-5" aria-hidden="true" />
+              <span className="text-sm font-semibold">Create Account</span>
+            </div>
+            {isDemoMode && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800">
+                <Radio className="w-3 h-3" aria-hidden="true" />
+                <span>Demo mode</span>
+              </span>
+            )}
           </div>
 
           <h1 className="mt-2 font-display text-2xl font-bold text-slate-900 dark:text-white">
@@ -172,14 +208,38 @@ export default function RegisterPage() {
               </div>
             </div>
 
+            {submitError && (
+              <div className="rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 p-3 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>{submitError}</span>
+              </div>
+            )}
+
             <button
               type="submit"
-              className="w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors mt-2"
+              disabled={submitting}
+              className="w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors mt-2"
             >
-              <span>Create Account</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              {submitting ? (
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              )}
+              <span>{submitting ? 'Creating account...' : 'Create Account'}</span>
             </button>
           </form>
+
+          {!isDemoMode && GOOGLE_AUTH_ENABLED && (
+            <div className="mt-4">
+              <button
+                type="button"
+                onClick={handleGoogleSignIn}
+                className="w-full min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-sm font-semibold transition-colors"
+              >
+                Sign up with Google
+              </button>
+            </div>
+          )}
 
           <p className="mt-5 text-center text-sm text-slate-600 dark:text-slate-400">
             Already have an account?{' '}

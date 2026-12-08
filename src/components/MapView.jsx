@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
+import { escapeHtml } from '../utils/sanitize';
 
 /**
  * Interactive Leaflet map displaying bus route polyline, ordered stops, and
@@ -54,7 +55,7 @@ export default function MapView({
       zIndexOffset: 1000,
     })
       .addTo(map)
-      .bindPopup(`<strong>${busNumber}</strong><br/>Tracking corridor`);
+      .bindPopup(`<strong>${escapeHtml(busNumber)}</strong><br/>Tracking corridor`);
 
     mapRef.current = map;
     polylineRef.current = polyline;
@@ -121,10 +122,10 @@ export default function MapView({
       const marker = L.marker(coords, { icon: stopIcon }).addTo(map);
       marker.bindPopup(
         `<div style="font-family: DM Sans, sans-serif; min-width: 150px;">
-          <div style="font-weight: 700; color: #0F172A;">${orderNum}. ${stop.name}</div>
-          <div style="font-size: 12px; color: #475569; margin-top: 2px;">${stop.area || ''}</div>
+          <div style="font-weight: 700; color: #0F172A;">${orderNum}. ${escapeHtml(stop.name)}</div>
+          <div style="font-size: 12px; color: #475569; margin-top: 2px;">${escapeHtml(stop.area || '')}</div>
           <div style="font-size: 12px; color: #2563EB; margin-top: 4px; font-weight: 600;">
-            ${isFirst ? 'Origin Stop' : isLast ? 'Destination Terminus' : `Scheduled: ${stop.scheduledTime || ''}`}
+            ${isFirst ? 'Origin Stop' : isLast ? 'Destination Terminus' : `Scheduled: ${escapeHtml(stop.scheduledTime || '')}`}
           </div>
         </div>`
       );
@@ -192,7 +193,9 @@ function createBusIcon(status, heading = 0, busNumber = 'Bus 56') {
   const isOffline = status === 'Tracking unavailable' || status === 'Not operating';
   const bg = isOffline ? '#64748B' : isWarning ? '#EA580C' : '#2563EB';
   const rotation = typeof heading === 'number' && !Number.isNaN(heading) ? heading : 0;
-  const shortCode = String(busNumber).replace(/^Bus\s+/i, '').slice(0, 4) || '56';
+  const shortCode = escapeHtml(
+    String(busNumber).replace(/^Bus\s+/i, '').slice(0, 4) || '56'
+  );
 
   return L.divIcon({
     className: 'custom-bus-marker',

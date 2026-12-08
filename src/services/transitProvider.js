@@ -1,4 +1,11 @@
-import { getLocalRoutes } from './localTransitProvider';
+import {
+  getCachedStops,
+  getNearestStopInfo as getProviderNearestStop,
+  getSupabaseRoutes,
+  getTransitDataStatus,
+  loadTransitDataset,
+  resolvePlaceToCoords as resolveProviderPlace,
+} from './supabaseTransitProvider';
 
 /**
  * Transport Data Provider Facade
@@ -6,16 +13,10 @@ import { getLocalRoutes } from './localTransitProvider';
  * All UI screens call `getRoutes(...)` from this module rather than talking to
  * a routing engine or database directly.
  *
- * HOW TO SWAP IN A REAL PROVIDER LATER:
- * 1. Official GTFS / OpenTripPlanner / Google / Transit API:
- *    Create `src/services/gtfsTransitProvider.js` that queries your backend API
- *    and normalizes the response into the fixed Journey format below.
- * 2. Supabase-backed Dataset:
- *    Create `src/services/supabaseTransitProvider.js` that fetches stops and
- *    routes from Supabase (`supabase.from('stops').select(...)`) or calls a
- *    Supabase Edge Function running Dijkstra/RAPTOR.
- * 3. Swap the delegation inside `getRoutes` below from `getLocalRoutes` to your
- *    new provider—zero changes required in React components or pages!
+ * Phase 6 delegates to `supabaseTransitProvider.js`, which queries `bus_stops`,
+ * `bus_routes`, and `route_stops` in Supabase, caches them in memory with a
+ * refresh interval (no localStorage), and falls back to `transitData.json`
+ * only when Supabase is unconfigured or unreachable ("Offline data" notice).
  *
  * Fixed Journey Object Contract:
  * {
@@ -39,5 +40,13 @@ import { getLocalRoutes } from './localTransitProvider';
  * }
  */
 export async function getRoutes({ from, to, departAt = null, preferences = {} }) {
-  return getLocalRoutes({ from, to, departAt, preferences });
+  return getSupabaseRoutes({ from, to, departAt, preferences });
 }
+
+export {
+  getCachedStops,
+  getProviderNearestStop as getNearestStopInfo,
+  getTransitDataStatus,
+  loadTransitDataset,
+  resolveProviderPlace as resolvePlaceToCoords,
+};

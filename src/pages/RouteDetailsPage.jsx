@@ -8,11 +8,14 @@ import {
   Clock,
   Footprints,
   IndianRupee,
+  Megaphone,
   Navigation,
   Repeat,
   TrainFront,
   TramFront,
 } from 'lucide-react';
+import BackupJourneysCard from '../components/BackupJourneysCard';
+import ReportModalSheet from '../components/ReportModalSheet';
 import RouteLegMap from '../components/RouteLegMap';
 import { formatTimeWindow } from '../components/RouteCard';
 import { useApp } from '../context/AppContext';
@@ -34,12 +37,21 @@ const transitBadgeColors = [
 export default function RouteDetailsPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { journey, savedRoutes, addSavedRoute, setTrackingTarget } = useApp();
+  const {
+    journey,
+    savedRoutes,
+    addSavedRoute,
+    setTrackingTarget,
+    dbStops,
+    submitCommunityReport,
+  } = useApp();
 
   const activeJourney = location.state?.journeyData || journey.selectedJourney;
 
   const [customName, setCustomName] = useState('');
   const [savedFeedback, setSavedFeedback] = useState('');
+  const [reportTarget, setReportTarget] = useState(null);
+  const [reportSavedBanner, setReportSavedBanner] = useState('');
 
   if (!activeJourney) {
     return (
@@ -271,11 +283,26 @@ export default function RouteDetailsPage() {
                     </p>
 
                     {!isWalk && leg.stops && leg.stops.length > 0 && (
-                      <div className="mt-2.5 text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3">
-                        <span className="font-semibold text-slate-800 dark:text-slate-200">
-                          Stops ({leg.stops.length}):{' '}
-                        </span>
-                        {leg.stops.map((s) => s.name).join(' → ')}
+                      <div className="mt-2.5 text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3 space-y-2">
+                        <div>
+                          <span className="font-semibold text-slate-800 dark:text-slate-200">
+                            Stops ({leg.stops.length}):{' '}
+                          </span>
+                          {leg.stops.map((s) => s.name).join(' → ')}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setReportTarget({
+                              busNumber: leg.routeName,
+                              stopName: leg.from.name,
+                            })
+                          }
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+                        >
+                          <Megaphone className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Report issue at {leg.from.name}</span>
+                        </button>
                       </div>
                     )}
                   </div>
@@ -333,8 +360,35 @@ export default function RouteDetailsPage() {
             </div>
             <RouteLegMap journey={activeJourney} />
           </div>
+
+          {reportSavedBanner && (
+            <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-3.5 text-xs font-medium text-emerald-800 dark:text-emerald-200">
+              {reportSavedBanner}
+            </div>
+          )}
         </section>
       </div>
+
+      {/* Backup routes in case preferred transit leg is crowded or delayed */}
+      <BackupJourneysCard
+        origin={activeJourney.legs[0]?.from || journey.from}
+        destination={activeJourney.legs[activeJourney.legs.length - 1]?.to || journey.to}
+        avoidBusNumber={firstBusOrTransitLeg?.routeName || 'Bus 56'}
+      />
+
+      <ReportModalSheet
+        isOpen={Boolean(reportTarget)}
+        onClose={() => setReportTarget(null)}
+        onSubmit={async (payload) => {
+          await submitCommunityReport(payload);
+          setReportSavedBanner(
+            `Community report posted for ${payload.busNumber} at ${payload.stopName}.`
+          );
+        }}
+        busNumber={reportTarget?.busNumber || firstBusOrTransitLeg?.routeName || 'Bus 56'}
+        stops={dbStops}
+        defaultStopName={reportTarget?.stopName || ''}
+      />
     </div>
   );
 }

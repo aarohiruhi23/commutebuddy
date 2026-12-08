@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Bell, Bookmark, Bus, Clock, Compass, IndianRupee, MapPin, Route } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Bell, Bookmark, Bus, Clock, Compass, IndianRupee, MapPin, Route } from 'lucide-react';
 import BusStatusBadge from '../components/BusStatusBadge';
 import NotificationItem from '../components/NotificationItem';
 import { useApp } from '../context/AppContext';
 import { useLiveBusTracking } from '../hooks/useLiveBusTracking';
+import { detectCommunityDisruptionSignal } from '../services/communityService';
 import { getRoutes } from '../services/transitProvider';
 
 export default function DashboardPage() {
@@ -15,12 +16,16 @@ export default function DashboardPage() {
     unreadCount,
     markNotificationRead,
     updateJourney,
+    disruptions,
+    communityReports,
   } = useApp();
   const navigate = useNavigate();
   const liveTracking = useLiveBusTracking({
     busNumber: defaultRoute?.busNumber || 'Bus 56',
-    selectedStopId: 'stop_1',
+    selectedStopId: defaultRoute?.boardingStop || 'Salkia School Road',
   });
+  const communitySignal = detectCommunityDisruptionSignal(communityReports);
+  const topDisruption = disruptions[0] || null;
 
   const [bestRegularJourney, setBestRegularJourney] = useState(
     defaultRoute?.journeyData || null
@@ -126,6 +131,38 @@ export default function DashboardPage() {
           <span>Plan New Journey</span>
         </Link>
       </section>
+
+      {(topDisruption || communitySignal) && (
+        <section
+          aria-label="Service alert"
+          className="rounded-2xl border border-orange-200 dark:border-orange-800 bg-orange-50/70 dark:bg-orange-950/30 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3"
+        >
+          <div className="flex items-start gap-3 min-w-0">
+            <AlertTriangle
+              className="w-5 h-5 text-orange-600 dark:text-orange-400 shrink-0 mt-0.5"
+              aria-hidden="true"
+            />
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-orange-800 dark:text-orange-300">
+                {topDisruption
+                  ? topDisruption.source === 'official'
+                    ? 'Official service notice'
+                    : 'Community disruption alert'
+                  : 'Community report'}
+              </p>
+              <p className="text-sm font-bold text-slate-900 dark:text-white">
+                {topDisruption ? topDisruption.title : communitySignal.label}
+              </p>
+            </div>
+          </div>
+          <Link
+            to="/track"
+            className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-orange-800 text-xs font-semibold text-orange-800 dark:text-orange-200 hover:bg-orange-100/60 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+          >
+            View Live &amp; Backups
+          </Link>
+        </section>
+      )}
 
       {/* My Regular Trip Card powered by Routing Engine */}
       <section

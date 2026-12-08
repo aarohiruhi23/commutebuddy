@@ -126,12 +126,16 @@ const pageTitles = {
   '/notifications': 'Notifications',
   '/saved': 'Saved Routes',
   '/profile': 'Profile & Settings',
+  '/admin': 'Admin Console',
 };
 
 export default function Navbar() {
   const location = useLocation();
-  const { user, unreadCount } = useApp();
-  const title = pageTitles[location.pathname] || 'CommuteBuddy';
+  const { user, unreadCount, isDemoMode } = useApp();
+  const title =
+    location.pathname.startsWith('/admin')
+      ? 'Admin Console'
+      : pageTitles[location.pathname] || 'CommuteBuddy';
 
   return (
     <header className="sticky top-0 z-30 h-14 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
@@ -149,7 +153,12 @@ export default function Navbar() {
         </h1>
       </div>
 
-      <div className="flex items-center gap-4 shrink-0">
+      <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+        {isDemoMode && (
+          <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800 whitespace-nowrap">
+            Demo mode
+          </span>
+        )}
         <Link
           to="/notifications"
           className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors whitespace-nowrap shrink-0"
