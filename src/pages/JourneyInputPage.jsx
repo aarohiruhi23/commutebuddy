@@ -1,7 +1,21 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, ArrowUpDown, Clock, LocateFixed, MapPin, Navigation2 } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowRight,
+  ArrowUpDown,
+  Clock,
+  Loader2,
+  LocateFixed,
+  Map,
+  MapPin,
+  Navigation2,
+} from 'lucide-react';
+import LocationAutocomplete from '../components/LocationAutocomplete';
+import MapLocationPicker from '../components/MapLocationPicker';
 import { useApp } from '../context/AppContext';
+import { reverseGeocode } from '../services/geocodingService';
+import { getNearestStopInfo, resolvePlaceToCoords } from '../services/localTransitProvider';
 
 const timeModes = ['Depart now', 'Leave at', 'Arrive by'];
 
@@ -9,58 +23,152 @@ export default function JourneyInputPage() {
   const { journey, updateJourney, recentSearches, addRecentSearch } = useApp();
   const navigate = useNavigate();
 
-  const [home, setHome] = useState(journey.home || 'Salkia');
-  const [destination, setDestination] = useState(journey.destination || 'Esplanade');
+  const [fromLoc, setFromLoc] = useState(
+    journey.from || { name: 'Salkia', lat: 22.6032, lng: 88.3471 }
+  );
+  const [toLoc, setToLoc] = useState(
+    journey.to || { name: 'Esplanade', lat: 22.5649, lng: 88.3519 }
+  );
   const [timeMode, setTimeMode] = useState(journey.timeMode || 'Depart now');
   const [selectedTime, setSelectedTime] = useState(journey.selectedTime || '08:30');
-  const [locationNotice, setLocationNotice] = useState('');
-  const [error, setError] = useState('');
+
+  const [showMapPicker, setShowMapPicker] = useState(false);
+  const [mapTarget, setMapTarget] = useState('from');
+  const [geoLoading, setGeoLoading] = useState(false);
+  const [geoNotice, setGeoNotice] = useState('');
+  const [geoError, setGeoError] = useState('');
+  const [formError, setFormError] = useState('');
 
   const handleSwap = () => {
-    setHome(destination);
-    setDestination(home);
-    setLocationNotice('');
-    setError('');
+    setFromLoc(toLoc);
+    setToLoc(fromLoc);
+    setGeoNotice('');
+    setGeoError('');
+    setFormError('');
   };
 
+  // Real Browser Geolocation API with graceful fallback/permission error handling
   const handleUseCurrentLocation = () => {
-    // PHASE 2 INTEGRATION (Browser Geolocation API): Call navigator.geolocation.getCurrentPosition and reverse-geocode.
-    setHome('Salkia School Road (Current Location)');
-    setLocationNotice('Using demo current location near Salkia, Howrah.');
-    setError('');
+    setGeoError('');
+    setGeoNotice('');
+
+    if (!navigator.geolocation) {
+      setGeoError('Geolocation is not supported by your browser. Try picking a location on the map.');
+      return;
+    }
+
+    setGeoLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const { latitude, longitude } = position.coords;
+        try {
+          const place = await reverseGeocode(latitude, longitude);
+          setFromLoc({
+            name: place.name,
+            lat: latitude,
+            lng: longitude,
+          });
+          setGeoNotice(`Current location detected: ${place.name}`);
+        } catch {
+          const nearest = getNearestStopInfo(latitude, longitude);
+          const fallbackLabel =
+            nearest && nearest.distanceM <= 2000
+              ? `Near ${nearest.stop.name}`
+              : `Current Location (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`;
+          setFromLoc({
+            name: fallbackLabel,
+            lat: latitude,
+            lng: longitude,
+          });
+          setGeoNotice(`Coordinates captured (${latitude.toFixed(4)}, ${longitude.toFixed(4)}).`);
+        } finally {
+          setGeoLoading(false);
+        }
+      },
+      (err) => {
+        setGeoLoading(false);
+        if (err.code === err.PERMISSION_DENIED) {
+          setGeoError(
+            'Location permission denied. Enable location access in your browser, type a stop, or tap the map.'
+          );
+        } else {
+          setGeoError('Unable to detect your location right now. Please type a location or tap the map.');
+        }
+      },
+      { enableHighAccuracy: false, timeout: 8000 }
+    );
+  };
+
+  const handleMapPick = async (target, lat, lng) => {
+    setGeoError('');
+    const nearest = getNearestStopInfo(lat, lng);
+    const provisionalName =
+      nearest && nearest.distanceM <= 500
+        ? `${nearest.stop.name} (${lat.toFixed(3)}, ${lng.toFixed(3)})`
+        : `Map Pin (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+
+    const point = { name: provisionalName, lat, lng };
+    if (target === 'from') {
+      setFromLoc(point);
+    } else {
+      setToLoc(point);
+    }
+
+    try {
+      const place = await reverseGeocode(lat, lng);
+      const refined = { name: place.name, lat, lng };
+      if (target === 'from') {
+        setFromLoc(refined);
+      } else {
+        setToLoc(refined);
+      }
+    } catch {
+      // Keep provisional coordinate/nearest-stop label on Nominatim failure
+    }
   };
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    if (!home.trim() || !destination.trim()) {
-      setError('Please enter both a starting location and a destination.');
+    const resolvedFrom = fromLoc.lat != null ? fromLoc : resolvePlaceToCoords(fromLoc.name);
+    const resolvedTo = toLoc.lat != null ? toLoc : resolvePlaceToCoords(toLoc.name);
+
+    if (!fromLoc.name?.trim() || !toLoc.name?.trim()) {
+      setFormError('Please enter both a starting location and a destination.');
       return;
     }
+
+    const finalFrom = resolvedFrom || fromLoc;
+    const finalTo = resolvedTo || toLoc;
+
     updateJourney({
-      home: home.trim(),
-      destination: destination.trim(),
+      from: finalFrom,
+      to: finalTo,
       timeMode,
       selectedTime,
     });
-    addRecentSearch(home.trim(), destination.trim());
+    addRecentSearch(finalFrom, finalTo);
     navigate('/routes');
   };
 
   const handleSelectRecent = (item) => {
-    setHome(item.from);
-    setDestination(item.to);
-    setError('');
-    setLocationNotice('');
+    const resolvedFrom = item.fromLocation || resolvePlaceToCoords(item.from) || { name: item.from, lat: null, lng: null };
+    const resolvedTo = item.toLocation || resolvePlaceToCoords(item.to) || { name: item.to, lat: null, lng: null };
+    setFromLoc(resolvedFrom);
+    setToLoc(resolvedTo);
+    setFormError('');
+    setGeoError('');
+    setGeoNotice('');
   };
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       <div>
         <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
-          Where are you heading?
+          Plan Your Journey
         </h2>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-          Enter any starting point and destination to compare buses, trains, and metro routes.
+          Search any Kolkata location via OpenStreetMap, use GPS, or tap the map to find multi-modal
+          bus, train, and metro routes.
         </p>
       </div>
 
@@ -69,48 +177,42 @@ export default function JourneyInputPage() {
         className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-7 space-y-5"
       >
         <div className="space-y-4">
-          <div>
-            <div className="flex items-center justify-between gap-2 mb-1.5">
-              <label
-                htmlFor="from-location"
-                className="text-sm font-medium text-slate-700 dark:text-slate-200"
-              >
-                From
-              </label>
+          <LocationAutocomplete
+            id="from-location"
+            label="From"
+            value={fromLoc}
+            onChangeLocation={setFromLoc}
+            placeholder="Search area, bus stop, or station (e.g., Salkia)"
+            icon={MapPin}
+            iconColorClass="text-blue-600 dark:text-blue-400"
+            rightAction={
               <button
                 type="button"
                 onClick={handleUseCurrentLocation}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline min-h-[32px]"
+                disabled={geoLoading}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline min-h-[32px] disabled:opacity-60"
               >
-                <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Use my current location</span>
+                {geoLoading ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                <span>{geoLoading ? 'Locating...' : 'Use my current location'}</span>
               </button>
-            </div>
-            <div className="relative">
-              <MapPin
-                className="w-4 h-4 text-blue-600 dark:text-blue-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              />
-              <input
-                id="from-location"
-                type="text"
-                value={home}
-                onChange={(e) => {
-                  setHome(e.target.value);
-                  setLocationNotice('');
-                }}
-                placeholder="Enter starting area, stop, or landmark"
-                className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
-              />
-            </div>
-            {locationNotice && (
-              <p className="mt-1.5 text-xs text-emerald-600 dark:text-emerald-400">
-                {locationNotice}
-              </p>
-            )}
-          </div>
+            }
+          />
 
-          <div className="flex justify-center">
+          {geoNotice && (
+            <p className="text-xs text-emerald-600 dark:text-emerald-400">{geoNotice}</p>
+          )}
+          {geoError && (
+            <p className="text-xs text-orange-600 dark:text-orange-400 flex items-center gap-1.5">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{geoError}</span>
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
               onClick={handleSwap}
@@ -120,34 +222,76 @@ export default function JourneyInputPage() {
               <ArrowUpDown className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Swap locations</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => setShowMapPicker((prev) => !prev)}
+              className="min-h-[40px] px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-medium text-blue-600 dark:text-blue-400 inline-flex items-center gap-1.5 transition-colors"
+            >
+              <Map className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{showMapPicker ? 'Hide map picker' : 'Pick on map'}</span>
+            </button>
           </div>
 
-          <div>
-            <label
-              htmlFor="to-location"
-              className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5"
-            >
-              To
-            </label>
-            <div className="relative">
-              <Navigation2
-                className="w-4 h-4 text-emerald-600 dark:text-emerald-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              />
-              <input
-                id="to-location"
-                type="text"
-                value={destination}
-                onChange={(e) => setDestination(e.target.value)}
-                placeholder="Enter destination area, office, market, or station"
-                className="w-full min-h-[46px] pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
-              />
-            </div>
-          </div>
+          <LocationAutocomplete
+            id="to-location"
+            label="To"
+            value={toLoc}
+            onChangeLocation={setToLoc}
+            placeholder="Search destination (e.g., Esplanade, Salt Lake, Park Street)"
+            icon={Navigation2}
+            iconColorClass="text-emerald-600 dark:text-emerald-400"
+          />
         </div>
 
-        {/* Optional Depart now / Leave at / Arrive by time selector */}
-        <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-3">
+        {/* Interactive Map Picker */}
+        {showMapPicker && (
+          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                Tap anywhere on the map to set your{' '}
+                <strong className="text-slate-900 dark:text-white">
+                  {mapTarget === 'from' ? 'From' : 'To'}
+                </strong>{' '}
+                location:
+              </p>
+              <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setMapTarget('from')}
+                  className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+                    mapTarget === 'from'
+                      ? 'bg-blue-600 text-white'
+                      : 'text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  Set From
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMapTarget('to')}
+                  className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+                    mapTarget === 'to'
+                      ? 'bg-emerald-600 text-white'
+                      : 'text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  Set To
+                </button>
+              </div>
+            </div>
+
+            <MapLocationPicker
+              activeTarget={mapTarget}
+              fromPoint={fromLoc}
+              toPoint={toLoc}
+              onPickLocation={handleMapPick}
+            />
+          </div>
+        )}
+
+        {/* Depart now / Leave at / Arrive by selector */}
+        <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-700 dark:text-slate-200">
               <Clock className="w-4 h-4 text-slate-500" aria-hidden="true" />
@@ -182,7 +326,7 @@ export default function JourneyInputPage() {
                 htmlFor="journey-time-input"
                 className="text-xs font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap"
               >
-                {timeMode === 'Leave at' ? 'Select departure time:' : 'Select target arrival time:'}
+                {timeMode === 'Leave at' ? 'Departure time:' : 'Target arrival time:'}
               </label>
               <input
                 id="journey-time-input"
@@ -195,8 +339,8 @@ export default function JourneyInputPage() {
           )}
         </div>
 
-        {error && (
-          <p className="text-xs font-medium text-red-600 dark:text-red-400">{error}</p>
+        {formError && (
+          <p className="text-xs font-medium text-red-600 dark:text-red-400">{formError}</p>
         )}
 
         <button

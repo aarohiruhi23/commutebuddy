@@ -1,0 +1,241 @@
+{
+  "notice": "SAMPLE DATA – replace with official transport data (GTFS / state transit feed / Supabase)",
+  "city": "Kolkata & Howrah, India",
+  "stops": [
+    { "id": "salkia_school", "name": "Salkia School Road", "lat": 22.6032, "lng": 88.3471, "type": "bus" },
+    { "id": "golabari", "name": "Golabari Crossing", "lat": 22.5968, "lng": 88.3455, "type": "bus" },
+    { "id": "howrah_maidan_bus", "name": "Howrah Maidan Bus Stand", "lat": 22.5839, "lng": 88.3381, "type": "bus" },
+    { "id": "howrah_station_bus", "name": "Howrah Station Bus Terminus", "lat": 22.5836, "lng": 88.3426, "type": "bus" },
+    { "id": "howrah_bridge", "name": "Howrah Bridge (Rabindra Setu)", "lat": 22.5851, "lng": 88.3468, "type": "bus" },
+    { "id": "burrabazar", "name": "Burrabazar / Brabourne Rd", "lat": 22.5784, "lng": 88.3502, "type": "bus" },
+    { "id": "bbd_bag", "name": "BBD Bag (Dalhousie Sq.)", "lat": 22.5726, "lng": 88.3489, "type": "bus" },
+    { "id": "esplanade_bus", "name": "Esplanade Bus Terminus", "lat": 22.5649, "lng": 88.3519, "type": "bus" },
+    { "id": "park_street_bus", "name": "Park Street Crossing", "lat": 22.5554, "lng": 88.3516, "type": "bus" },
+    { "id": "bally_khal", "name": "Bally Khal", "lat": 22.6486, "lng": 88.3418, "type": "bus" },
+    { "id": "dakshineswar_bus", "name": "Dakshineswar Gate", "lat": 22.6552, "lng": 88.3578, "type": "bus" },
+    { "id": "dunlop_bus", "name": "Dunlop Bridge", "lat": 22.6524, "lng": 88.3772, "type": "bus" },
+    { "id": "baranagar_bus", "name": "Baranagar Bazaar", "lat": 22.6425, "lng": 88.3778, "type": "bus" },
+    { "id": "shyambazar_bus", "name": "Shyambazar 5-Point", "lat": 22.6012, "lng": 88.3735, "type": "bus" },
+    { "id": "mg_road_bus", "name": "MG Road / College St", "lat": 22.5818, "lng": 88.3638, "type": "bus" },
+    { "id": "central_bus", "name": "Central Avenue", "lat": 22.5735, "lng": 88.3586, "type": "bus" },
+    { "id": "sealdah_bus", "name": "Sealdah Flyover Bus Stop", "lat": 22.5665, "lng": 88.3702, "type": "bus" },
+    { "id": "ultadanga_bus", "name": "Ultadanga HUDCO", "lat": 22.5936, "lng": 88.3932, "type": "bus" },
+    { "id": "karunamoyee_bus", "name": "Karunamoyee Salt Lake", "lat": 22.5847, "lng": 88.4222, "type": "bus" },
+    { "id": "park_circus_bus", "name": "Park Circus 7-Point", "lat": 22.5435, "lng": 88.3662, "type": "bus" },
+    { "id": "ballygunge_bus", "name": "Ballygunge Phari", "lat": 22.5282, "lng": 88.3652, "type": "bus" },
+    { "id": "gariahat_bus", "name": "Gariahat Crossing", "lat": 22.5198, "lng": 88.3660, "type": "bus" },
+    { "id": "jadavpur_bus", "name": "Jadavpur 8B Bus Stand", "lat": 22.4986, "lng": 88.3698, "type": "bus" },
+    { "id": "tollygunge_bus", "name": "Tollygunge Tram Depot", "lat": 22.4979, "lng": 88.3455, "type": "bus" },
+
+    { "id": "bally_rail", "name": "Bally Railway Station", "lat": 22.6510, "lng": 88.3412, "type": "train" },
+    { "id": "belur_rail", "name": "Belur Railway Station", "lat": 22.6345, "lng": 88.3418, "type": "train" },
+    { "id": "liluah_rail", "name": "Liluah Railway Station", "lat": 22.6202, "lng": 88.3401, "type": "train" },
+    { "id": "salkia_rail_halt", "name": "Salkia Bamangachi Halt", "lat": 22.6054, "lng": 88.3446, "type": "train" },
+    { "id": "howrah_rail", "name": "Howrah Junction Rail", "lat": 22.5831, "lng": 88.3422, "type": "train" },
+    { "id": "sealdah_rail", "name": "Sealdah Main Rail", "lat": 22.5675, "lng": 88.3712, "type": "train" },
+    { "id": "park_circus_rail", "name": "Park Circus Rail", "lat": 22.5425, "lng": 88.3690, "type": "train" },
+    { "id": "ballygunge_rail", "name": "Ballygunge Junction Rail", "lat": 22.5262, "lng": 88.3668, "type": "train" },
+    { "id": "jadavpur_rail", "name": "Jadavpur Railway Station", "lat": 22.4968, "lng": 88.3732, "type": "train" },
+
+    { "id": "dakshineswar_metro", "name": "Dakshineswar Metro", "lat": 22.6542, "lng": 88.3568, "type": "metro" },
+    { "id": "baranagar_metro", "name": "Baranagar Metro", "lat": 22.6431, "lng": 88.3782, "type": "metro" },
+    { "id": "noapara_metro", "name": "Noapara Metro", "lat": 22.6397, "lng": 88.3935, "type": "metro" },
+    { "id": "dum_dum_metro", "name": "Dum Dum Metro", "lat": 22.6212, "lng": 88.3929, "type": "metro" },
+    { "id": "shyambazar_metro", "name": "Shyambazar Metro", "lat": 22.6015, "lng": 88.3728, "type": "metro" },
+    { "id": "shovabazar_metro", "name": "Shovabazar Sutanuti Metro", "lat": 22.5960, "lng": 88.3652, "type": "metro" },
+    { "id": "girish_park_metro", "name": "Girish Park Metro", "lat": 22.5872, "lng": 88.3635, "type": "metro" },
+    { "id": "mg_road_metro", "name": "Mahatma Gandhi Road Metro", "lat": 22.5808, "lng": 88.3627, "type": "metro" },
+    { "id": "central_metro", "name": "Central Metro", "lat": 22.5724, "lng": 88.3592, "type": "metro" },
+    { "id": "chandni_chowk_metro", "name": "Chandni Chowk Metro", "lat": 22.5669, "lng": 88.3547, "type": "metro" },
+    { "id": "esplanade_metro", "name": "Esplanade Metro", "lat": 22.5642, "lng": 88.3522, "type": "metro" },
+    { "id": "park_street_metro", "name": "Park Street Metro", "lat": 22.5548, "lng": 88.3512, "type": "metro" },
+    { "id": "maidan_metro", "name": "Maidan Metro", "lat": 22.5498, "lng": 88.3489, "type": "metro" },
+    { "id": "rabindra_sadan_metro", "name": "Rabindra Sadan Metro", "lat": 22.5414, "lng": 88.3474, "type": "metro" },
+    { "id": "kalighat_metro", "name": "Kalighat Metro", "lat": 22.5177, "lng": 88.3461, "type": "metro" },
+    { "id": "tollygunge_metro", "name": "Mahanayak Uttam Kumar (Tollygunge) Metro", "lat": 22.4988, "lng": 88.3452, "type": "metro" }
+  ],
+  "routes": [
+    {
+      "id": "bus_56",
+      "name": "Bus 56",
+      "mode": "bus",
+      "description": "Salkia – Howrah – Esplanade – Park Street",
+      "fare": 15,
+      "avgSpeedKmh": 20,
+      "frequencyMin": 8,
+      "stops": [
+        "salkia_school",
+        "golabari",
+        "howrah_maidan_bus",
+        "howrah_station_bus",
+        "howrah_bridge",
+        "burrabazar",
+        "bbd_bag",
+        "esplanade_bus",
+        "park_street_bus"
+      ]
+    },
+    {
+      "id": "bus_230",
+      "name": "Bus 230",
+      "mode": "bus",
+      "description": "Bally – Dakshineswar – Shyambazar – Esplanade",
+      "fare": 18,
+      "avgSpeedKmh": 21,
+      "frequencyMin": 12,
+      "stops": [
+        "bally_khal",
+        "dakshineswar_bus",
+        "dunlop_bus",
+        "baranagar_bus",
+        "shyambazar_bus",
+        "mg_road_bus",
+        "central_bus",
+        "esplanade_bus"
+      ]
+    },
+    {
+      "id": "bus_12c",
+      "name": "Bus 12C",
+      "mode": "bus",
+      "description": "Howrah – Esplanade – Park Circus – Gariahat",
+      "fare": 14,
+      "avgSpeedKmh": 19,
+      "frequencyMin": 10,
+      "stops": [
+        "howrah_station_bus",
+        "howrah_bridge",
+        "bbd_bag",
+        "esplanade_bus",
+        "park_street_bus",
+        "park_circus_bus",
+        "ballygunge_bus",
+        "gariahat_bus"
+      ]
+    },
+    {
+      "id": "bus_30c",
+      "name": "Bus 30C",
+      "mode": "bus",
+      "description": "Salkia – Shyambazar – Sealdah – Esplanade",
+      "fare": 20,
+      "avgSpeedKmh": 18,
+      "frequencyMin": 14,
+      "stops": [
+        "salkia_school",
+        "golabari",
+        "shyambazar_bus",
+        "sealdah_bus",
+        "esplanade_bus"
+      ]
+    },
+    {
+      "id": "bus_215a",
+      "name": "Bus 215A",
+      "mode": "bus",
+      "description": "Howrah – Sealdah – Ultadanga – Salt Lake Karunamoyee",
+      "fare": 22,
+      "avgSpeedKmh": 22,
+      "frequencyMin": 12,
+      "stops": [
+        "howrah_station_bus",
+        "burrabazar",
+        "mg_road_bus",
+        "sealdah_bus",
+        "ultadanga_bus",
+        "karunamoyee_bus"
+      ]
+    },
+    {
+      "id": "bus_s12",
+      "name": "Bus S12",
+      "mode": "bus",
+      "description": "Howrah Maidan – Esplanade – Park Circus – Jadavpur 8B",
+      "fare": 20,
+      "avgSpeedKmh": 22,
+      "frequencyMin": 15,
+      "stops": [
+        "howrah_maidan_bus",
+        "howrah_station_bus",
+        "esplanade_bus",
+        "park_circus_bus",
+        "jadavpur_bus"
+      ]
+    },
+    {
+      "id": "bus_47b",
+      "name": "Bus 47B",
+      "mode": "bus",
+      "description": "Shyambazar – Ultadanga – Ballygunge – Tollygunge",
+      "fare": 20,
+      "avgSpeedKmh": 20,
+      "frequencyMin": 15,
+      "stops": [
+        "shyambazar_bus",
+        "ultadanga_bus",
+        "park_circus_bus",
+        "ballygunge_bus",
+        "gariahat_bus",
+        "tollygunge_bus"
+      ]
+    },
+    {
+      "id": "train_howrah_local",
+      "name": "Howrah–Bandel Local",
+      "mode": "train",
+      "description": "Suburban Rail: Bally – Belur – Liluah – Salkia – Howrah Jn",
+      "fare": 5,
+      "avgSpeedKmh": 42,
+      "frequencyMin": 12,
+      "stops": [
+        "bally_rail",
+        "belur_rail",
+        "liluah_rail",
+        "salkia_rail_halt",
+        "howrah_rail"
+      ]
+    },
+    {
+      "id": "train_sealdah_south",
+      "name": "Sealdah South Local",
+      "mode": "train",
+      "description": "Suburban Rail: Sealdah – Park Circus – Ballygunge – Jadavpur",
+      "fare": 5,
+      "avgSpeedKmh": 40,
+      "frequencyMin": 10,
+      "stops": [
+        "sealdah_rail",
+        "park_circus_rail",
+        "ballygunge_rail",
+        "jadavpur_rail"
+      ]
+    },
+    {
+      "id": "metro_blue_line",
+      "name": "Metro Blue Line",
+      "mode": "metro",
+      "description": "Dakshineswar – Shyambazar – Esplanade – Tollygunge",
+      "fare": 20,
+      "avgSpeedKmh": 34,
+      "frequencyMin": 6,
+      "stops": [
+        "dakshineswar_metro",
+        "baranagar_metro",
+        "noapara_metro",
+        "dum_dum_metro",
+        "shyambazar_metro",
+        "shovabazar_metro",
+        "girish_park_metro",
+        "mg_road_metro",
+        "central_metro",
+        "chandni_chowk_metro",
+        "esplanade_metro",
+        "park_street_metro",
+        "maidan_metro",
+        "rabindra_sadan_metro",
+        "kalighat_metro",
+        "tollygunge_metro"
+      ]
+    }
+  ]
+}

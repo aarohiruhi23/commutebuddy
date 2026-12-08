@@ -1,7 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import {
   demoNotifications,
-  demoRoutes,
   demoSavedRoutes,
   demoUser,
   recentSearches as initialRecentSearches,
@@ -9,25 +8,57 @@ import {
 
 const AppContext = createContext(null);
 
+const initialFrom = {
+  name: 'Salkia',
+  lat: 22.6032,
+  lng: 88.3471,
+};
+
+const initialTo = {
+  name: 'Esplanade',
+  lat: 22.5649,
+  lng: 88.3519,
+};
+
 export function AppProvider({ children }) {
   // PHASE 2 INTEGRATION (Supabase Auth): Replace simulated auth state with supabase.auth.onAuthStateChange.
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [user, setUser] = useState(demoUser);
 
-  // Journey planner state (in-memory React state only, no localStorage)
+  // Journey search state (in-memory React state only, no localStorage)
   const [journey, setJourney] = useState({
-    home: 'Salkia',
-    destination: 'Esplanade',
+    from: initialFrom,
+    to: initialTo,
     timeMode: 'Depart now',
     selectedTime: '08:30',
-    selectedRouteId: demoRoutes[0].id,
+    allowedModes: ['bus', 'train', 'metro'],
+    sortBy: 'fastest',
+    selectedJourney: null,
+  });
+
+  // Active bus tracking target (passed from Route Details "Track this bus" to BusTrackingPage)
+  // PHASE 3 INTEGRATION (Live Bus Tracking): Attach real-time vehicle feed ID & stop ID here.
+  const [trackingTarget, setTrackingTarget] = useState({
+    busNumber: 'Bus 56',
+    boardingStopName: 'Salkia School Road',
+    stopId: 'stop_1',
   });
 
   const [recentSearches, setRecentSearches] = useState(initialRecentSearches);
-  const [savedRoutes, setSavedRoutes] = useState(demoSavedRoutes);
+  const [savedRoutes, setSavedRoutes] = useState(() =>
+    demoSavedRoutes.map((item) => ({
+      ...item,
+      fromLocation:
+        item.from === 'Golabari Crossing'
+          ? { name: 'Golabari Crossing', lat: 22.5968, lng: 88.3455 }
+          : initialFrom,
+      toLocation: initialTo,
+      journeyData: null,
+    }))
+  );
   const [notifications, setNotifications] = useState(demoNotifications);
 
-  // Notification alert preferences (UI state for Phase 1; Phase 2: sync with Web Push / FCM)
+  // Notification alert preferences (UI state for Phase 1; Phase 3: sync with Web Push / FCM)
   const [notificationPrefs, setNotificationPrefs] = useState({
     before15: true,
     before5: true,
@@ -36,7 +67,6 @@ export function AppProvider({ children }) {
     trackingUnavailable: false,
   });
 
-  // Active bus alert toggle on Bus Tracking screen
   const [busAlertSet, setBusAlertSet] = useState(false);
 
   // User preferences & Dark mode (syncs `.dark` class on <html>, stored in React state only)
@@ -57,7 +87,6 @@ export function AppProvider({ children }) {
   }, [preferences.darkMode]);
 
   // Simulated login: any valid-looking email/password succeeds
-  // PHASE 2 INTEGRATION (Supabase Auth): Call supabase.auth.signInWithPassword({ email, password }).
   const login = ({ email }) => {
     const cleanEmail = email.trim();
     const inferredName =
@@ -76,8 +105,6 @@ export function AppProvider({ children }) {
     setIsAuthenticated(true);
   };
 
-  // Simulated registration
-  // PHASE 2 INTEGRATION (Supabase Auth): Call supabase.auth.signUp and insert into `profiles` table.
   const register = ({ name, email }) => {
     setUser({
       ...demoUser,
@@ -99,23 +126,25 @@ export function AppProvider({ children }) {
     setJourney((prev) => ({ ...prev, ...updates }));
   };
 
-  const addRecentSearch = (from, to) => {
-    const trimmedFrom = from.trim();
-    const trimmedTo = to.trim();
-    if (!trimmedFrom || !trimmedTo) return;
+  const addRecentSearch = (fromObj, toObj) => {
+    const fromName = typeof fromObj === 'string' ? fromObj.trim() : fromObj?.name?.trim();
+    const toName = typeof toObj === 'string' ? toObj.trim() : toObj?.name?.trim();
+    if (!fromName || !toName) return;
     setRecentSearches((prev) => {
       const filtered = prev.filter(
         (item) =>
           !(
-            item.from.toLowerCase() === trimmedFrom.toLowerCase() &&
-            item.to.toLowerCase() === trimmedTo.toLowerCase()
+            item.from.toLowerCase() === fromName.toLowerCase() &&
+            item.to.toLowerCase() === toName.toLowerCase()
           )
       );
       return [
         {
           id: `rs_${Date.now()}`,
-          from: trimmedFrom,
-          to: trimmedTo,
+          from: fromName,
+          to: toName,
+          fromLocation: typeof fromObj === 'object' ? fromObj : null,
+          toLocation: typeof toObj === 'object' ? toObj : null,
           label: 'Recent search',
         },
         ...filtered,
@@ -123,8 +152,7 @@ export function AppProvider({ children }) {
     });
   };
 
-  // Saved routes actions
-  // PHASE 2 INTEGRATION (Supabase): Persist mutations to `saved_routes` table.
+  // Saved routes actions (Phase 2 stores full journeyData object)
   const addSavedRoute = (routeData) => {
     const newRoute = {
       id: `saved_${Date.now()}`,
@@ -153,7 +181,6 @@ export function AppProvider({ children }) {
     );
   };
 
-  // Notifications actions
   const markNotificationRead = (id) => {
     setNotifications((prev) =>
       prev.map((n) => (n.id === id ? { ...n, read: true } : n))
@@ -168,7 +195,7 @@ export function AppProvider({ children }) {
     setNotifications([]);
   };
 
-  const triggerBusAlert = (stopName) => {
+  const triggerBusAlert = (stopName, busNumber = 'Bus 56') => {
     const nextState = !busAlertSet;
     setBusAlertSet(nextState);
     if (nextState) {
@@ -176,11 +203,11 @@ export function AppProvider({ children }) {
         {
           id: `notif_${Date.now()}`,
           type: 'approaching',
-          title: 'Arrival alert set for Bus 56',
-          message: `You will be notified 5 minutes before Bus 56 reaches ${stopName} (Demo alert).`,
+          title: `Arrival alert set for ${busNumber}`,
+          message: `You will be notified 5 minutes before ${busNumber} reaches ${stopName} (Demo alert).`,
           timestamp: 'Just now',
           read: false,
-          busNumber: 'Bus 56',
+          busNumber,
         },
         ...prev,
       ]);
@@ -212,6 +239,8 @@ export function AppProvider({ children }) {
         updateProfile,
         journey,
         updateJourney,
+        trackingTarget,
+        setTrackingTarget,
         recentSearches,
         addRecentSearch,
         savedRoutes,

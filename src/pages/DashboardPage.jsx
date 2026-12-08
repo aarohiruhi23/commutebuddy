@@ -1,13 +1,63 @@
-import { Link } from 'react-router-dom';
-import { ArrowRight, Bell, Bookmark, Bus, Clock, Compass, MapPin } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, Bell, Bookmark, Bus, Clock, Compass, IndianRupee, MapPin, Route } from 'lucide-react';
 import BusStatusBadge from '../components/BusStatusBadge';
 import NotificationItem from '../components/NotificationItem';
 import { useApp } from '../context/AppContext';
 import { useBusSimulation } from '../hooks/useBusSimulation';
+import { getRoutes } from '../services/transitProvider';
 
 export default function DashboardPage() {
-  const { user, defaultRoute, notifications, unreadCount, markNotificationRead } = useApp();
+  const {
+    user,
+    defaultRoute,
+    notifications,
+    unreadCount,
+    markNotificationRead,
+    updateJourney,
+  } = useApp();
+  const navigate = useNavigate();
   const busSim = useBusSimulation('stop_1');
+
+  const [bestRegularJourney, setBestRegularJourney] = useState(
+    defaultRoute?.journeyData || null
+  );
+  const [loadingRegular, setLoadingRegular] = useState(false);
+
+  // Run the routing engine for the default saved trip ("My Regular Trip")
+  useEffect(() => {
+    let active = true;
+
+    async function computeDefaultTrip() {
+      if (!defaultRoute) {
+        setBestRegularJourney(null);
+        return;
+      }
+      if (defaultRoute.journeyData) {
+        setBestRegularJourney(defaultRoute.journeyData);
+        return;
+      }
+
+      setLoadingRegular(true);
+      try {
+        const found = await getRoutes({
+          from: defaultRoute.fromLocation || defaultRoute.from,
+          to: defaultRoute.toLocation || defaultRoute.to,
+          preferences: { sortBy: 'fastest', allowedModes: ['bus', 'train', 'metro'] },
+        });
+        if (active) {
+          setBestRegularJourney(found[0] || null);
+        }
+      } finally {
+        if (active) setLoadingRegular(false);
+      }
+    }
+
+    computeDefaultTrip();
+    return () => {
+      active = false;
+    };
+  }, [defaultRoute]);
 
   const recentNotifications = notifications.slice(0, 3);
 
@@ -15,7 +65,7 @@ export default function DashboardPage() {
     {
       to: '/plan',
       label: 'Find Route',
-      description: 'Compare transit options',
+      description: 'Search & compare trips',
       icon: Compass,
     },
     {
@@ -38,6 +88,21 @@ export default function DashboardPage() {
     },
   ];
 
+  const handleViewRegularDetails = () => {
+    if (!bestRegularJourney) return;
+    updateJourney({ selectedJourney: bestRegularJourney });
+    navigate('/route-details', { state: { journeyData: bestRegularJourney } });
+  };
+
+  const transitLegs = bestRegularJourney?.legs?.filter((l) => l.mode !== 'walk') || [];
+  const bestSummary = bestRegularJourney
+    ? `${transitLegs.map((l) => l.routeName).join(' + ') || 'Direct Walk'} · ${
+        bestRegularJourney.totalDurationMin
+      } mins · ₹${bestRegularJourney.totalCost} · ${bestRegularJourney.changes} ${
+        bestRegularJourney.changes === 1 ? 'change' : 'changes'
+      }`
+    : defaultRoute?.summary;
+
   return (
     <div className="space-y-6">
       {/* Greeting Header */}
@@ -59,7 +124,7 @@ export default function DashboardPage() {
         </Link>
       </section>
 
-      {/* My Regular Trip Card */}
+      {/* My Regular Trip Card powered by Routing Engine */}
       <section
         aria-labelledby="regular-trip-heading"
         className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6"
@@ -67,7 +132,7 @@ export default function DashboardPage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-xs font-semibold text-blue-600 dark:text-blue-400">
-              My Regular Trip · Demo Schedule
+              My Regular Trip · Smart Route Finder
             </p>
             <h3
               id="regular-trip-heading"
@@ -76,23 +141,39 @@ export default function DashboardPage() {
               {defaultRoute ? defaultRoute.name : 'No Default Trip Selected'}
             </h3>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-              {defaultRoute
-                ? `${defaultRoute.from} → ${defaultRoute.to} · ${defaultRoute.summary}`
-                : 'Save a route and set it as your default trip for quick morning access.'}
+              {loadingRegular
+                ? 'Finding best route for your regular trip...'
+                : defaultRoute
+                  ? `${defaultRoute.from} → ${defaultRoute.to} · ${bestSummary}`
+                  : 'Save a route and set it as your default trip for quick morning access.'}
             </p>
           </div>
           <BusStatusBadge status={busSim.status} />
         </div>
 
-        <div className="mt-5 pt-5 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+        <div className="mt-5 pt-5 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-center">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
               <Clock className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Next Bus 56 ETA</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Next Bus ETA</p>
               <p className="font-display text-lg font-bold text-slate-900 dark:text-white tabular-nums">
                 {busSim.etaMinutes} mins
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <IndianRupee className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Best Option</p>
+              <p className="text-sm font-semibold text-slate-900 dark:text-white tabular-nums">
+                {bestRegularJourney
+                  ? `${bestRegularJourney.totalDurationMin} mins · ₹${bestRegularJourney.totalCost}`
+                  : 'Bus 56 Direct'}
               </p>
             </div>
           </div>
@@ -101,20 +182,30 @@ export default function DashboardPage() {
             <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0">
               <MapPin className="w-5 h-5" aria-hidden="true" />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-xs text-slate-500 dark:text-slate-400">Boarding Stop</p>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                {defaultRoute ? defaultRoute.boardingStop : 'Salkia School Road'}
+              <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                {transitLegs[0]?.from?.name || defaultRoute?.boardingStop || 'Salkia School Road'}
               </p>
             </div>
           </div>
 
-          <div className="flex sm:justify-end">
+          <div className="flex flex-wrap lg:justify-end gap-2">
+            {bestRegularJourney && (
+              <button
+                type="button"
+                onClick={handleViewRegularDetails}
+                className="flex-1 sm:flex-initial min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+              >
+                <Route className="w-4 h-4" aria-hidden="true" />
+                <span>Details</span>
+              </button>
+            )}
             <Link
               to="/track"
-              className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-700 text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+              className="flex-1 sm:flex-initial min-h-[44px] px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-700 text-white text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
             >
-              <span>Track Live Bus</span>
+              <span>Track Bus</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
           </div>

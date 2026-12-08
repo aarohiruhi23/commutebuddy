@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Bell, BellRing, Clock, MapPin, Pause, Play, RotateCcw } from 'lucide-react';
 import BusStatusBadge from '../components/BusStatusBadge';
 import MapView from '../components/MapView';
@@ -7,8 +7,14 @@ import { bus56PathCoords, bus56Stops } from '../data/demoData';
 import { useBusSimulation } from '../hooks/useBusSimulation';
 
 export default function BusTrackingPage() {
-  const { busAlertSet, triggerBusAlert } = useApp();
-  const [selectedStopId, setSelectedStopId] = useState('stop_1');
+  const { busAlertSet, triggerBusAlert, trackingTarget } = useApp();
+  const [selectedStopId, setSelectedStopId] = useState(trackingTarget?.stopId || 'stop_1');
+
+  useEffect(() => {
+    if (trackingTarget?.stopId) {
+      setSelectedStopId(trackingTarget.stopId);
+    }
+  }, [trackingTarget?.stopId]);
 
   const {
     busNumber,
@@ -27,6 +33,8 @@ export default function BusTrackingPage() {
     lastUpdated,
   } = useBusSimulation(selectedStopId);
 
+  const displayedBus = trackingTarget?.busNumber || busNumber;
+
   return (
     <div className="space-y-5">
       {/* Header with explicit Demo data notice */}
@@ -36,7 +44,7 @@ export default function BusTrackingPage() {
             Demo data · Simulated GPS telemetry along Salkia – Esplanade corridor
           </p>
           <h2 className="mt-0.5 font-display text-2xl font-bold text-slate-900 dark:text-white">
-            {busNumber} Live Map
+            {displayedBus} Live Map
           </h2>
         </div>
 
@@ -92,13 +100,11 @@ export default function BusTrackingPage() {
           />
         </div>
 
-        {/* Bottom Sheet (mobile) / Details Panel (desktop) */}
         <section
           aria-label="Live bus status details"
           className="lg:col-span-5 xl:col-span-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5"
         >
           <div className="space-y-5">
-            {/* Drag handle visual on mobile */}
             <div className="lg:hidden w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto" />
 
             <div className="flex items-start justify-between gap-3">
@@ -107,13 +113,21 @@ export default function BusTrackingPage() {
                   Demo data · {routeTitle}
                 </p>
                 <h3 className="mt-0.5 font-display text-xl font-bold text-slate-900 dark:text-white">
-                  {busNumber}
+                  {displayedBus}
                 </h3>
               </div>
               <BusStatusBadge status={status} />
             </div>
 
-            {/* Boarding Stop Selector */}
+            {trackingTarget?.boardingStopName && (
+              <p className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2">
+                Selected route boarding stop:{' '}
+                <strong className="text-slate-900 dark:text-white">
+                  {trackingTarget.boardingStopName}
+                </strong>
+              </p>
+            )}
+
             <div>
               <label
                 htmlFor="boarding-stop-select"
@@ -141,7 +155,6 @@ export default function BusTrackingPage() {
               </div>
             </div>
 
-            {/* ETA and Distance metrics */}
             <div className="grid grid-cols-2 gap-3 pt-1">
               <div className="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3.5">
                 <p className="text-xs text-slate-500 dark:text-slate-400">Estimated Arrival</p>
@@ -179,7 +192,7 @@ export default function BusTrackingPage() {
           <div className="space-y-2.5 pt-2">
             <button
               type="button"
-              onClick={() => triggerBusAlert(selectedStop.name)}
+              onClick={() => triggerBusAlert(selectedStop.name, displayedBus)}
               className={`w-full min-h-[48px] px-5 py-3 rounded-xl font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors ${
                 busAlertSet
                   ? 'bg-emerald-600 hover:bg-emerald-700 text-white'

@@ -112,6 +112,7 @@ const pageTitles = {
   '/dashboard': 'Dashboard',
   '/plan': 'Plan Journey',
   '/routes': 'Route Options',
+  '/route-details': 'Route Details',
   '/track': 'Live Bus Tracking',
   '/notifications': 'Notifications',
   '/saved': 'Saved Routes',

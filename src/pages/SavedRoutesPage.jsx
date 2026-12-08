@@ -1,11 +1,22 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Bookmark, Check, Navigation, Plus, Star, Trash2, X } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Bookmark, Check, Loader2, Navigation, Plus, Route, Star, Trash2, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { getRoutes } from '../services/transitProvider';
 
 export default function SavedRoutesPage() {
-  const { savedRoutes, addSavedRoute, deleteSavedRoute, setDefaultSavedRoute } = useApp();
+  const {
+    savedRoutes,
+    addSavedRoute,
+    deleteSavedRoute,
+    setDefaultSavedRoute,
+    updateJourney,
+    setTrackingTarget,
+  } = useApp();
+  const navigate = useNavigate();
+
   const [showAddForm, setShowAddForm] = useState(false);
+  const [openingId, setOpeningId] = useState(null);
   const [form, setForm] = useState({
     name: '',
     from: 'Salkia',
@@ -15,21 +26,35 @@ export default function SavedRoutesPage() {
   });
   const [error, setError] = useState('');
 
-  const handleAddSubmit = (event) => {
+  const handleAddSubmit = async (event) => {
     event.preventDefault();
     if (!form.name.trim() || !form.from.trim() || !form.to.trim()) {
       setError('Please enter a route name, starting location, and destination.');
       return;
     }
+
+    const computed = await getRoutes({
+      from: form.from.trim(),
+      to: form.to.trim(),
+      preferences: { sortBy: 'fastest', allowedModes: ['bus', 'train', 'metro'] },
+    });
+    const bestJourney = computed[0] || null;
+    const transitLegs = bestJourney?.legs?.filter((l) => l.mode !== 'walk') || [];
+
     addSavedRoute({
       name: form.name.trim(),
       from: form.from.trim(),
       to: form.to.trim(),
-      busNumber: form.busNumber.trim() || 'Bus 56',
-      boardingStop: form.boardingStop.trim() || form.from.trim(),
-      summary: `${form.busNumber.trim() || 'Bus 56'} · Custom saved trip`,
-      routeId: 'route_a',
+      fromLocation: bestJourney?.legs?.[0]?.from || null,
+      toLocation: bestJourney?.legs?.[bestJourney.legs.length - 1]?.to || null,
+      busNumber: transitLegs[0]?.routeName || form.busNumber.trim() || 'Bus 56',
+      boardingStop: transitLegs[0]?.from?.name || form.boardingStop.trim() || form.from.trim(),
+      summary: bestJourney
+        ? `${transitLegs.map((l) => l.routeName).join(' + ') || 'Walk'} · ${bestJourney.totalDurationMin} mins · ₹${bestJourney.totalCost} · ${bestJourney.changes} changes`
+        : `${form.busNumber.trim() || 'Bus 56'} · Custom saved trip`,
+      journeyData: bestJourney,
     });
+
     setForm({
       name: '',
       from: 'Salkia',
@@ -41,6 +66,45 @@ export default function SavedRoutesPage() {
     setShowAddForm(false);
   };
 
+  const handleOpenInRouteDetails = async (route) => {
+    if (route.journeyData) {
+      updateJourney({ selectedJourney: route.journeyData });
+      navigate('/route-details', { state: { journeyData: route.journeyData } });
+      return;
+    }
+
+    setOpeningId(route.id);
+    try {
+      const results = await getRoutes({
+        from: route.fromLocation || route.from,
+        to: route.toLocation || route.to,
+        preferences: { sortBy: 'fastest', allowedModes: ['bus', 'train', 'metro'] },
+      });
+      const matched = results[0] || null;
+      if (matched) {
+        updateJourney({ selectedJourney: matched });
+        navigate('/route-details', { state: { journeyData: matched } });
+      } else {
+        updateJourney({
+          from: route.fromLocation || { name: route.from, lat: null, lng: null },
+          to: route.toLocation || { name: route.to, lat: null, lng: null },
+        });
+        navigate('/routes');
+      }
+    } finally {
+      setOpeningId(null);
+    }
+  };
+
+  const handleTrackRoute = (route) => {
+    setTrackingTarget({
+      busNumber: route.busNumber || 'Bus 56',
+      boardingStopName: route.boardingStop || 'Salkia School Road',
+      stopId: 'stop_1',
+    });
+    navigate('/track');
+  };
+
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -49,7 +113,7 @@ export default function SavedRoutesPage() {
             Saved Routes
           </h2>
           <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-            Keep your frequent journeys handy and choose your default regular trip.
+            Reopen full multi-leg journeys in Route Details or pick your default regular trip.
           </p>
         </div>
         <button
@@ -104,7 +168,7 @@ export default function SavedRoutesPage() {
                 htmlFor="saved-route-bus"
                 className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1"
               >
-                Primary Bus / Transit
+                Preferred Transit
               </label>
               <input
                 id="saved-route-bus"
@@ -174,7 +238,7 @@ export default function SavedRoutesPage() {
                   : 'border-slate-200 dark:border-slate-800'
               }`}
             >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                     <span>
@@ -216,13 +280,28 @@ export default function SavedRoutesPage() {
                     </button>
                   )}
 
-                  <Link
-                    to="/track"
+                  <button
+                    type="button"
+                    onClick={() => handleOpenInRouteDetails(route)}
+                    disabled={openingId === route.id}
+                    className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-medium text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 transition-colors"
+                  >
+                    {openingId === route.id ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Route className="w-3.5 h-3.5" aria-hidden="true" />
+                    )}
+                    <span>View Details</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleTrackRoute(route)}
                     className="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-700 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
                   >
                     <Navigation className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Track</span>
-                  </Link>
+                  </button>
 
                   <button
                     type="button"
@@ -246,8 +325,8 @@ export default function SavedRoutesPage() {
             No saved routes yet
           </h3>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
-            Save your frequent journeys like Home to Work or Weekend Market to check bus ETAs in
-            one tap.
+            Save your frequent journeys like Home to Work or Weekend Market to reopen full route
+            directions in one tap.
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <button
