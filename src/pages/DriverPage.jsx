@@ -264,12 +264,15 @@ export default function DriverPage() {
     await releaseWakeLock();
 
     if (supabase && selectedBusId) {
-      await supabase.rpc('set_bus_active_status', {
+      const { error: rpcErr } = await supabase.rpc('set_bus_active_status', {
         p_bus_id: selectedBusId,
         p_is_active: false,
       });
+      if (rpcErr && driverRole === 'admin') {
+        await supabase.from('buses').update({ is_active: false }).eq('id', selectedBusId);
+      }
     }
-  }, [releaseWakeLock, selectedBusId]);
+  }, [releaseWakeLock, selectedBusId, driverRole]);
 
   // Clean up watcher & wake lock on unmount
   useEffect(() => {
@@ -296,11 +299,19 @@ export default function DriverPage() {
       return;
     }
 
-    // Mark bus active via secure RPC before starting GPS watch
-    const { error: activeErr } = await supabase.rpc('set_bus_active_status', {
+    // Mark bus active via secure RPC before starting GPS watch (admin falls back to RLS-allowed direct update)
+    let { error: activeErr } = await supabase.rpc('set_bus_active_status', {
       p_bus_id: selectedBusId,
       p_is_active: true,
     });
+
+    if (activeErr && driverRole === 'admin') {
+      const directRes = await supabase
+        .from('buses')
+        .update({ is_active: true })
+        .eq('id', selectedBusId);
+      activeErr = directRes.error;
+    }
 
     if (activeErr) {
       setGpsError(activeErr.message || 'Could not activate bus status.');

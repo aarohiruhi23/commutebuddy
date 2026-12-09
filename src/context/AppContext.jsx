@@ -188,8 +188,18 @@ export function AppProvider({ children }) {
 
   const [user, setUser] = useState(demoUser);
   const [userRole, setUserRole] = useState('commuter');
-  const [dbBuses, setDbBuses] = useState(demoBusOptions);
-  const [dbStops, setDbStops] = useState(demoStopOptions);
+  const [dbBuses, setDbBuses] = useState(() => (isSupabaseConfigured ? [] : demoBusOptions));
+  const [dbStops, setDbStops] = useState(() => (isSupabaseConfigured ? [] : demoStopOptions));
+  const dbBusesRef = useRef(dbBuses);
+  const dbStopsRef = useRef(dbStops);
+
+  useEffect(() => {
+    dbBusesRef.current = dbBuses;
+  }, [dbBuses]);
+
+  useEffect(() => {
+    dbStopsRef.current = dbStops;
+  }, [dbStops]);
 
   // Journey search state (in-memory React state only, no localStorage)
   const [journey, setJourney] = useState({
@@ -205,7 +215,7 @@ export function AppProvider({ children }) {
   const [trackingTarget, setTrackingTarget] = useState({
     busNumber: 'Bus 56',
     boardingStopName: 'Salkia School Road',
-    stopId: 'stop_1',
+    stopId: isSupabaseConfigured ? '' : 'stop_1',
   });
 
   const [recentSearches, setRecentSearches] = useState(initialRecentSearches);
@@ -312,6 +322,33 @@ export function AppProvider({ children }) {
     return () => {
       active = false;
       listener?.subscription?.unsubscribe();
+    };
+  }, []);
+
+  // Hydrate public transit reference lists (`buses` & `bus_stops`) on mount
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return undefined;
+
+    let active = true;
+    Promise.all([
+      supabase.from('buses').select('id, bus_number, operator, is_active').order('bus_number'),
+      supabase.from('bus_stops').select('id, slug, name, latitude, longitude').order('name'),
+    ])
+      .then(([busesRes, stopsRes]) => {
+        if (!active) return;
+        if (Array.isArray(busesRes.data) && busesRes.data.length > 0) {
+          setDbBuses(busesRes.data);
+        }
+        if (Array.isArray(stopsRes.data) && stopsRes.data.length > 0) {
+          setDbStops(stopsRes.data);
+        }
+      })
+      .catch(() => {
+        // Non-blocking fallback
+      });
+
+    return () => {
+      active = false;
     };
   }, []);
 
@@ -450,7 +487,9 @@ export function AppProvider({ children }) {
         },
         (payload) => {
           if (payload.eventType === 'INSERT' && payload.new) {
-            const formatted = formatNotificationRow(payload.new);
+            const busesById = new Map(dbBusesRef.current.map((b) => [b.id, b.bus_number]));
+            const stopsById = new Map(dbStopsRef.current.map((s) => [s.id, s.name]));
+            const formatted = formatNotificationRow(payload.new, { busesById, stopsById });
             setNotifications((prev) => {
               if (prev.some((n) => n.id === formatted.id)) return prev;
               return [formatted, ...prev];
@@ -911,7 +950,24 @@ export function AppProvider({ children }) {
     ensureVerifiedForAction();
     const supaUserId = supabaseSession?.user?.id;
     if (isSupabaseConfigured && supabase && supaUserId) {
-      await createCommunityReportDb(supaUserId, payload);
+      const matchedBus =
+        payload.busId ||
+        dbBusesRef.current.find(
+          (b) => b.bus_number?.toLowerCase() === String(payload.busNumber || '').toLowerCase()
+        )?.id ||
+        null;
+      const matchedStop =
+        payload.stopId ||
+        dbStopsRef.current.find(
+          (s) => s.name?.toLowerCase() === String(payload.stopName || '').toLowerCase()
+        )?.id ||
+        null;
+
+      await createCommunityReportDb(supaUserId, {
+        ...payload,
+        busId: matchedBus,
+        stopId: matchedStop,
+      });
       const fresh = await fetchCommunityData(supaUserId);
       if (fresh) setCommunityReports(fresh.reports);
       return true;

@@ -129,7 +129,10 @@ export async function loadTransitDataset(forceRefresh = false) {
       });
 
       const stopsByRouteId = new Map();
-      for (const rs of dbRouteStops) {
+      const sortedRouteStops = [...dbRouteStops].sort(
+        (a, b) => Number(a.stop_order || 0) - Number(b.stop_order || 0)
+      );
+      for (const rs of sortedRouteStops) {
         const key = stopKeyByUuid.get(rs.stop_id);
         if (!key) continue;
         const list = stopsByRouteId.get(rs.route_id) || [];

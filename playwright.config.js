@@ -1,4 +1,14 @@
+import { existsSync } from 'node:fs';
 import { defineConfig } from '@playwright/test';
+
+const containerHeadlessShell = '/ms-playwright/chrome-headless-shell-linux64/chrome-headless-shell';
+const expectedRevisionShell =
+  '/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
+
+const launchOptions =
+  !existsSync(expectedRevisionShell) && existsSync(containerHeadlessShell)
+    ? { executablePath: containerHeadlessShell }
+    : undefined;
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -13,6 +23,7 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:4173',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
+    launchOptions,
   },
   projects: [
     {

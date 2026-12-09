@@ -21,21 +21,28 @@ export function useLiveBusTracking({ busNumber = 'Bus 56', selectedStopId = 'sto
   const [demoPaused, setDemoPaused] = useState(false);
   const [demoDelayed, setDemoDelayed] = useState(false);
 
-  // Live / shared bus telemetry state
-  const [busRecord, setBusRecord] = useState({
+  // Live / shared bus telemetry state (NEVER pre-fill fake live coords when Supabase is active)
+  const [busRecord, setBusRecord] = useState(() => ({
     id: null,
     bus_number: busNumber,
-    operator: 'WBTC / Howrah–Esplanade Line',
-    is_active: true,
-  });
-  const [stops, setStops] = useState(bus56Stops);
-  const [routePath, setRoutePath] = useState(bus56PathCoords);
+    operator: isSupabaseConfigured ? '' : 'WBTC / Howrah–Esplanade Line',
+    is_active: !isSupabaseConfigured,
+  }));
+  const [stops, setStops] = useState(() => (isSupabaseConfigured ? [] : bus56Stops));
+  const [routePath, setRoutePath] = useState(() => (isSupabaseConfigured ? [] : bus56PathCoords));
 
-  const [currentPosition, setCurrentPosition] = useState(bus56PathCoords[2]);
-  const [heading, setHeading] = useState(172);
-  const [speedHistory, setSpeedHistory] = useState([21, 22, 20]);
-  const [recordedAt, setRecordedAt] = useState(() => new Date().toISOString());
-  const [secondsAgo, setSecondsAgo] = useState(0);
+  const [currentPosition, setCurrentPosition] = useState(() =>
+    isSupabaseConfigured ? null : bus56PathCoords[2]
+  );
+  const [heading, setHeading] = useState(() => (isSupabaseConfigured ? null : 172));
+  const [speedHistory, setSpeedHistory] = useState(() =>
+    isSupabaseConfigured ? [] : [21, 22, 20]
+  );
+  const [recordedAt, setRecordedAt] = useState(() =>
+    isSupabaseConfigured ? null : new Date().toISOString()
+  );
+  const [secondsAgo, setSecondsAgo] = useState(() => (isSupabaseConfigured ? null : 0));
+  const [hasLiveTelemetry, setHasLiveTelemetry] = useState(false);
 
   // Realtime connection status
   const [isLoading, setIsLoading] = useState(!isDemoMode);
@@ -85,6 +92,12 @@ export function useLiveBusTracking({ busNumber = 'Bus 56', selectedStopId = 'sto
 
     setIsLoading(true);
     setErrorMsg('');
+    setCurrentPosition(null);
+    setHeading(null);
+    setSpeedHistory([]);
+    setRecordedAt(null);
+    setSecondsAgo(null);
+    setHasLiveTelemetry(false);
 
     try {
       // Find matching bus in Supabase (fallback to first bus if exact match absent)
@@ -100,13 +113,19 @@ export function useLiveBusTracking({ busNumber = 'Bus 56', selectedStopId = 'sto
         const fallbackRes = await supabase
           .from('buses')
           .select('id, bus_number, operator, is_active')
+          .order('bus_number')
           .limit(1);
+        if (fallbackRes.error) throw fallbackRes.error;
         busesData = fallbackRes.data;
       }
 
       const bus = busesData?.[0];
       if (!bus) {
-        setErrorMsg('No buses found in Supabase database yet. Showing fallback route.');
+        setStops([]);
+        setRoutePath([]);
+        setErrorMsg(
+          'No buses found in Supabase database yet. Run supabase/seed.sql to seed routes.'
+        );
         setIsLoading(false);
         return;
       }
@@ -114,53 +133,73 @@ export function useLiveBusTracking({ busNumber = 'Bus 56', selectedStopId = 'sto
       setBusRecord(bus);
 
       // Load ordered stops for this bus's route
-      const { data: routeData } = await supabase
+      const { data: routeData, error: routeErr } = await supabase
         .from('bus_routes')
         .select('id, route_name')
         .eq('bus_id', bus.id)
+        .order('route_name')
         .limit(1);
+
+      if (routeErr) throw routeErr;
 
       const routeRow = routeData?.[0];
       if (routeRow) {
-        const { data: routeStopsData } = await supabase
+        const { data: routeStopsData, error: rsErr } = await supabase
           .from('route_stops')
           .select('stop_order, bus_stops ( id, name, latitude, longitude )')
           .eq('route_id', routeRow.id)
           .order('stop_order', { ascending: true });
 
+        if (rsErr) throw rsErr;
+
         if (routeStopsData && routeStopsData.length >= 2) {
           const formattedStops = routeStopsData
             .filter((rs) => rs.bus_stops)
+            .sort((a, b) => Number(a.stop_order || 0) - Number(b.stop_order || 0))
             .map((rs, idx) => ({
               id: rs.bus_stops.id,
               order: rs.stop_order || idx + 1,
               name: rs.bus_stops.name,
               area: routeRow.route_name,
-              coords: [rs.bus_stops.latitude, rs.bus_stops.longitude],
-              lat: rs.bus_stops.latitude,
-              lng: rs.bus_stops.longitude,
+              coords: [Number(rs.bus_stops.latitude), Number(rs.bus_stops.longitude)],
+              lat: Number(rs.bus_stops.latitude),
+              lng: Number(rs.bus_stops.longitude),
               scheduledTime: `Stop ${rs.stop_order || idx + 1}`,
             }));
           setStops(formattedStops);
           setRoutePath(formattedStops.map((s) => s.coords));
+        } else {
+          setStops([]);
+          setRoutePath([]);
         }
+      } else {
+        setStops([]);
+        setRoutePath([]);
       }
 
-      // Fetch latest known position
-      const { data: latestRow } = await supabase
+      // Fetch latest known position (only display coordinates if a real telemetry row exists)
+      const { data: latestRow, error: latestErr } = await supabase
         .from('latest_bus_locations')
         .select('*')
         .eq('bus_id', bus.id)
         .maybeSingle();
 
-      if (latestRow) {
-        setCurrentPosition([latestRow.latitude, latestRow.longitude]);
-        if (latestRow.heading != null) setHeading(latestRow.heading);
-        if (latestRow.speed != null) setSpeedHistory([latestRow.speed]);
-        setRecordedAt(latestRow.recorded_at);
+      if (latestErr) throw latestErr;
+
+      if (latestRow && latestRow.latitude != null && latestRow.longitude != null) {
+        setCurrentPosition([Number(latestRow.latitude), Number(latestRow.longitude)]);
+        setHeading(latestRow.heading != null ? Number(latestRow.heading) : 0);
+        setSpeedHistory(latestRow.speed != null ? [Number(latestRow.speed)] : []);
+        setRecordedAt(latestRow.recorded_at || null);
         setSecondsAgo(
-          Math.max(0, Math.floor((Date.now() - new Date(latestRow.recorded_at).getTime()) / 1000))
+          latestRow.recorded_at
+            ? Math.max(
+                0,
+                Math.floor((Date.now() - new Date(latestRow.recorded_at).getTime()) / 1000)
+              )
+            : null
         );
+        setHasLiveTelemetry(true);
       }
 
       // Clean up any prior channel before subscribing
@@ -180,15 +219,25 @@ export function useLiveBusTracking({ busNumber = 'Bus 56', selectedStopId = 'sto
             filter: `bus_id=eq.${bus.id}`,
           },
           (payload) => {
+            if (payload.eventType === 'DELETE') {
+              setCurrentPosition(null);
+              setHeading(null);
+              setSpeedHistory([]);
+              setRecordedAt(null);
+              setSecondsAgo(null);
+              setHasLiveTelemetry(false);
+              return;
+            }
             const row = payload.new;
-            if (!row) return;
-            setCurrentPosition([row.latitude, row.longitude]);
-            if (row.heading != null) setHeading(row.heading);
+            if (!row || row.latitude == null || row.longitude == null) return;
+            setCurrentPosition([Number(row.latitude), Number(row.longitude)]);
+            if (row.heading != null) setHeading(Number(row.heading));
             if (row.speed != null) {
               setSpeedHistory((hist) => [...hist.slice(-4), Number(row.speed)]);
             }
             setRecordedAt(row.recorded_at || new Date().toISOString());
             setSecondsAgo(0);
+            setHasLiveTelemetry(true);
           }
         )
         .on(
@@ -239,22 +288,30 @@ export function useLiveBusTracking({ busNumber = 'Bus 56', selectedStopId = 'sto
     };
   }, [isDemoMode, setupLiveSubscription]);
 
-  // Selected stop resolution (supports either UUID or demo stop_1..stop_8)
+  // Selected stop resolution (supports UUID, exact stop name, or partial boarding stop name)
   const selectedStop = useMemo(() => {
+    if (stops.length === 0) return null;
+    const normalizedTarget = String(selectedStopId || '')
+      .trim()
+      .toLowerCase();
     return (
       stops.find((s) => s.id === selectedStopId) ||
-      stops.find((s) => s.name === selectedStopId) ||
+      stops.find((s) => s.name?.toLowerCase() === normalizedTarget) ||
+      stops.find((s) => normalizedTarget && s.name?.toLowerCase().includes(normalizedTarget)) ||
       stops[0]
     );
   }, [stops, selectedStopId]);
 
-  // Status logic per Phase 3 specification
+  // Status logic per Phase 3 specification (no fake 'Live' status without real GPS)
   const liveStatus = useMemo(() => {
     if (isDemoMode) {
       return demoDelayed ? 'Delayed signal' : 'Live';
     }
     if (!busRecord.is_active) {
       return 'Not operating';
+    }
+    if (!hasLiveTelemetry || secondsAgo == null) {
+      return 'Tracking unavailable';
     }
     if (secondsAgo <= 30) {
       return 'Live';
@@ -263,9 +320,9 @@ export function useLiveBusTracking({ busNumber = 'Bus 56', selectedStopId = 'sto
       return 'Delayed signal';
     }
     return 'Tracking unavailable';
-  }, [isDemoMode, demoDelayed, busRecord.is_active, secondsAgo]);
+  }, [isDemoMode, demoDelayed, busRecord.is_active, hasLiveTelemetry, secondsAgo]);
 
-  // Calculate ETA via etaEngine.js
+  // Calculate ETA via etaEngine.js (only when real GPS or demo simulation position exists)
   const eta = useMemo(() => {
     return calculateStopEta({
       busPosition: currentPosition,
@@ -276,7 +333,7 @@ export function useLiveBusTracking({ busNumber = 'Bus 56', selectedStopId = 'sto
   }, [currentPosition, speedHistory, stops, selectedStop]);
 
   const nearestStop = useMemo(() => {
-    if (!currentPosition || stops.length === 0) return stops[0];
+    if (!currentPosition || stops.length === 0) return null;
     return stops.reduce((best, s) => {
       const sCoords = s.coords || [s.lat, s.lng];
       const bCoords = best.coords || [best.lat, best.lng];
@@ -295,15 +352,24 @@ export function useLiveBusTracking({ busNumber = 'Bus 56', selectedStopId = 'sto
   };
 
   const currentSpeedKmh =
-    speedHistory.length > 0 ? speedHistory[speedHistory.length - 1] : eta.effectiveSpeedKmh;
+    !isDemoMode && !hasLiveTelemetry
+      ? null
+      : speedHistory.length > 0
+        ? speedHistory[speedHistory.length - 1]
+        : eta.effectiveSpeedKmh;
+
+  const telemetrySource = isDemoMode ? 'sample' : hasLiveTelemetry ? 'realtime' : 'none';
 
   return {
     isDemoMode,
+    hasLiveTelemetry,
+    telemetrySource,
     isLoading,
     isReconnecting,
     errorMsg,
     busId: busRecord.id,
     busNumber: busRecord.bus_number || busNumber,
+    busOperator: busRecord.operator || '',
     busActive: busRecord.is_active,
     stops,
     routePath,

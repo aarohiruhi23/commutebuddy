@@ -88,7 +88,7 @@ export default function DashboardPage() {
     {
       to: '/track',
       label: 'Track Bus',
-      description: 'Live Bus 56 map',
+      description: liveTracking.isDemoMode ? 'Sample Bus 56 map' : 'Real-time bus map',
       icon: Bus,
     },
     {
@@ -207,16 +207,23 @@ export default function DashboardPage() {
             </div>
             <div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Next Bus ETA {liveTracking.isDemoMode ? '· Demo' : ''}
+                Next Bus ETA{' '}
+                {liveTracking.isDemoMode
+                  ? '· Sample Demo'
+                  : liveTracking.hasLiveTelemetry
+                    ? '· Live GPS'
+                    : '· Offline'}
               </p>
               <p className="font-display text-lg font-bold text-slate-900 dark:text-white tabular-nums">
-                {liveTracking.eta.passedStop
-                  ? 'Passed stop'
-                  : liveTracking.eta.minutesAway === 0
-                    ? 'Arriving'
-                    : liveTracking.eta.minutesAway != null
-                      ? `${liveTracking.eta.minutesAway} mins`
-                      : '—'}
+                {!liveTracking.isDemoMode && !liveTracking.hasLiveTelemetry
+                  ? 'No GPS yet'
+                  : liveTracking.eta.passedStop
+                    ? 'Passed stop'
+                    : liveTracking.eta.minutesAway === 0
+                      ? 'Arriving'
+                      : liveTracking.eta.minutesAway != null
+                        ? `${liveTracking.eta.minutesAway} mins`
+                        : '—'}
               </p>
             </div>
           </div>

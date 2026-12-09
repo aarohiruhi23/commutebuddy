@@ -27,6 +27,7 @@ export default function RouteLegMap({ journey }) {
       center: [22.58, 88.35],
       zoom: 13,
       zoomControl: true,
+      zoomAnimation: false,
     });
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -117,14 +118,19 @@ export default function RouteLegMap({ journey }) {
 
     if (allCoords.length > 0) {
       const bounds = L.latLngBounds(allCoords);
-      map.fitBounds(bounds, { padding: [42, 42] });
+      map.fitBounds(bounds, { padding: [42, 42], animate: false });
     }
 
     mapRef.current = map;
-    const timer = setTimeout(() => map.invalidateSize(), 150);
+    const timer = setTimeout(() => {
+      if (mapRef.current) {
+        map.invalidateSize(false);
+      }
+    }, 150);
 
     return () => {
       clearTimeout(timer);
+      map.stop();
       map.remove();
       mapRef.current = null;
     };

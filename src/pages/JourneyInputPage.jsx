@@ -200,14 +200,21 @@ export default function JourneyInputPage() {
             multi-modal bus, train, and metro routes.
           </p>
         </div>
-        {transitStatus.offlineNotice && (
-          <span
-            title={transitStatus.reason || 'Using bundled transit timetable'}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800 whitespace-nowrap"
-          >
-            <WifiOff className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Offline data</span>
+        {transitStatus.source === 'supabase' ? (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800 whitespace-nowrap">
+            <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Live Supabase schedule</span>
           </span>
+        ) : (
+          transitStatus.offlineNotice && (
+            <span
+              title={transitStatus.reason || 'Using bundled transit timetable'}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800 whitespace-nowrap"
+            >
+              <WifiOff className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Offline data</span>
+            </span>
+          )
         )}
       </div>
 

@@ -171,7 +171,10 @@ test.describe('CommuteBuddy Critical Journeys', () => {
     await expect(page.getByText(/bus 56/i).first()).toBeVisible();
 
     await page.getByRole('button', { name: /cheapest/i }).click();
-    await page.getByRole('button', { name: /select/i }).first().click();
+    await page
+      .getByRole('button', { name: /select/i })
+      .first()
+      .click();
 
     await expect(page).toHaveURL(/\/route-details/);
     await expect(page.getByText(/step-by-step journey/i)).toBeVisible();
@@ -251,7 +254,10 @@ test.describe('CommuteBuddy Critical Journeys', () => {
     await enterDemoDashboard(page);
 
     await navigateSpa(page, '/track');
-    await page.getByRole('button', { name: /^report$/i }).first().click();
+    await page
+      .getByRole('button', { name: /^report$/i })
+      .first()
+      .click();
 
     await page
       .getByPlaceholder(/traffic jam near bridge entrance/i)

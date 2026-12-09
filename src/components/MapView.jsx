@@ -28,10 +28,12 @@ export default function MapView({
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return undefined;
 
+    const initialCenter = busPosition || routePath?.[0] || [22.585, 88.347];
     const map = L.map(containerRef.current, {
-      center: busPosition || [22.585, 88.347],
+      center: initialCenter,
       zoom: 13,
       zoomControl: true,
+      zoomAnimation: false,
     });
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -39,36 +41,41 @@ export default function MapView({
       maxZoom: 19,
     }).addTo(map);
 
-    const polyline = L.polyline(routePath, {
+    const polyline = L.polyline(routePath || [], {
       color: '#2563EB',
       weight: 5,
       opacity: 0.85,
       lineJoin: 'round',
     }).addTo(map);
 
-    if (routePath.length > 0) {
-      map.fitBounds(polyline.getBounds(), { padding: [36, 36] });
+    if (routePath && routePath.length > 0) {
+      map.fitBounds(polyline.getBounds(), { padding: [36, 36], animate: false });
     }
 
-    const busMarker = L.marker(busPosition, {
-      icon: createBusIcon(busStatus, heading, busNumber),
-      zIndexOffset: 1000,
-    })
-      .addTo(map)
-      .bindPopup(`<strong>${escapeHtml(busNumber)}</strong><br/>Tracking corridor`);
+    if (busPosition) {
+      const busMarker = L.marker(busPosition, {
+        icon: createBusIcon(busStatus, heading, busNumber),
+        zIndexOffset: 1000,
+      })
+        .addTo(map)
+        .bindPopup(`<strong>${escapeHtml(busNumber)}</strong><br/>Tracking corridor`);
+      busMarkerRef.current = busMarker;
+    }
 
     mapRef.current = map;
     polylineRef.current = polyline;
-    busMarkerRef.current = busMarker;
     prevPosRef.current = busPosition;
 
     const resizeTimer = setTimeout(() => {
-      map.invalidateSize();
+      if (mapRef.current) {
+        map.invalidateSize(false);
+      }
     }, 150);
 
     return () => {
       clearTimeout(resizeTimer);
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+      map.stop();
       map.remove();
       mapRef.current = null;
       polylineRef.current = null;
@@ -77,10 +84,17 @@ export default function MapView({
     };
   }, []);
 
-  // Update polyline if routePath changes
+  // Update polyline and fit bounds when switching bus routes
   useEffect(() => {
-    if (polylineRef.current && routePath?.length > 0) {
-      polylineRef.current.setLatLngs(routePath);
+    const map = mapRef.current;
+    const polyline = polylineRef.current;
+    if (!map || !polyline) return;
+
+    if (routePath && routePath.length > 0) {
+      polyline.setLatLngs(routePath);
+      map.fitBounds(polyline.getBounds(), { padding: [36, 36], animate: false });
+    } else {
+      polyline.setLatLngs([]);
     }
   }, [routePath]);
 
@@ -142,10 +156,35 @@ export default function MapView({
 
   // Smoothly animate bus marker between previous position and new position, rotating by heading
   useEffect(() => {
-    const marker = busMarkerRef.current;
-    if (!marker || !busPosition) return;
+    const map = mapRef.current;
+    if (!map) return;
 
+    if (!busPosition) {
+      if (animFrameRef.current) {
+        cancelAnimationFrame(animFrameRef.current);
+      }
+      if (busMarkerRef.current) {
+        busMarkerRef.current.remove();
+        busMarkerRef.current = null;
+      }
+      prevPosRef.current = null;
+      return;
+    }
+
+    if (!busMarkerRef.current) {
+      busMarkerRef.current = L.marker(busPosition, {
+        icon: createBusIcon(busStatus, heading, busNumber),
+        zIndexOffset: 1000,
+      })
+        .addTo(map)
+        .bindPopup(`<strong>${escapeHtml(busNumber)}</strong><br/>Tracking corridor`);
+      prevPosRef.current = busPosition;
+      return;
+    }
+
+    const marker = busMarkerRef.current;
     marker.setIcon(createBusIcon(busStatus, heading, busNumber));
+    marker.setPopupContent(`<strong>${escapeHtml(busNumber)}</strong><br/>Tracking corridor`);
 
     const startPos = prevPosRef.current || busPosition;
     const endPos = busPosition;

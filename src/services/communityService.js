@@ -207,6 +207,14 @@ export async function fetchCommunityData(userId = null) {
   };
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function toValidUuidOrNull(value) {
+  if (!value || typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return UUID_RE.test(trimmed) ? trimmed : null;
+}
+
 export async function createCommunityReportDb(userId, payload) {
   if (!isSupabaseConfigured || !supabase || !userId) return null;
 
@@ -225,9 +233,9 @@ export async function createCommunityReportDb(userId, payload) {
     .from('community_reports')
     .insert({
       user_id: userId,
-      bus_id: payload.busId || null,
-      route_id: payload.routeId || null,
-      stop_id: payload.stopId || null,
+      bus_id: toValidUuidOrNull(payload.busId),
+      route_id: toValidUuidOrNull(payload.routeId),
+      stop_id: toValidUuidOrNull(payload.stopId),
       report_type: payload.reportType,
       crowd_level:
         payload.reportType === 'overcrowded' ? payload.crowdLevel || 'standing_room' : null,

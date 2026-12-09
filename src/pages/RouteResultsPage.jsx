@@ -6,6 +6,7 @@ import {
   Bus,
   Columns3,
   MapPinOff,
+  ShieldCheck,
   TrainFront,
   TramFront,
   WifiOff,
@@ -46,6 +47,7 @@ export default function RouteResultsPage() {
   const [compareIds, setCompareIds] = useState([]);
   const [showCompareModal, setShowCompareModal] = useState(false);
   const [offlineNotice, setOfflineNotice] = useState(() => getTransitDataStatus().offlineNotice);
+  const [dataSource, setDataSource] = useState(() => getTransitDataStatus().source);
 
   // Re-run routing engine whenever origin, destination, sort, modes, or time changes
   useEffect(() => {
@@ -74,7 +76,9 @@ export default function RouteResultsPage() {
         });
         if (!active) return;
         setResults(found);
-        setOfflineNotice(getTransitDataStatus().offlineNotice);
+        const status = getTransitDataStatus();
+        setOfflineNotice(status.offlineNotice);
+        setDataSource(status.source);
         setCompareIds((prev) => prev.filter((id) => found.some((r) => r.id === id)));
       } catch (err) {
         if (!active) return;
@@ -141,11 +145,18 @@ export default function RouteResultsPage() {
             <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
               {journey.from?.name || 'Salkia'} → {journey.to?.name || 'Esplanade'}
             </h2>
-            {offlineNotice && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800 whitespace-nowrap">
-                <WifiOff className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Offline data</span>
+            {dataSource === 'supabase' ? (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800 whitespace-nowrap">
+                <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Live Supabase schedule</span>
               </span>
+            ) : (
+              offlineNotice && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800 whitespace-nowrap">
+                  <WifiOff className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Offline data</span>
+                </span>
+              )
             )}
           </div>
           <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">

@@ -28,6 +28,7 @@ export default function MapLocationPicker({ activeTarget, fromPoint, toPoint, on
       center: [22.578, 88.352],
       zoom: 12,
       zoomControl: true,
+      zoomAnimation: false,
     });
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -67,11 +68,16 @@ export default function MapLocationPicker({ activeTarget, fromPoint, toPoint, on
     });
 
     mapRef.current = map;
-    const timer = setTimeout(() => map.invalidateSize(), 120);
+    const timer = setTimeout(() => {
+      if (mapRef.current) {
+        map.invalidateSize(false);
+      }
+    }, 120);
 
     return () => {
       active = false;
       clearTimeout(timer);
+      map.stop();
       map.remove();
       mapRef.current = null;
       markersRef.current = [];

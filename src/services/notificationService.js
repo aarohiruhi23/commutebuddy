@@ -39,7 +39,7 @@ export function mapDbToPrefs(row) {
   };
 }
 
-export function formatNotificationRow(row) {
+export function formatNotificationRow(row, lookups = {}) {
   const created = row.created_at ? new Date(row.created_at) : new Date();
   const diffMin = Math.max(0, Math.floor((Date.now() - created.getTime()) / 60000));
   const timestamp =
@@ -49,6 +49,11 @@ export function formatNotificationRow(row) {
         ? `${diffMin}m ago`
         : created.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
+  const resolvedBusNumber =
+    row.buses?.bus_number || (row.bus_id && lookups.busesById?.get(row.bus_id)) || 'Bus alert';
+  const resolvedStopName =
+    row.bus_stops?.name || (row.stop_id && lookups.stopsById?.get(row.stop_id)) || '';
+
   return {
     id: row.id,
     type: row.type,
@@ -57,8 +62,8 @@ export function formatNotificationRow(row) {
     body: row.body,
     timestamp,
     read: Boolean(row.is_read),
-    busNumber: row.buses?.bus_number || 'Bus 56',
-    stopName: row.bus_stops?.name || '',
+    busNumber: resolvedBusNumber,
+    stopName: resolvedStopName,
     createdAt: row.created_at,
   };
 }

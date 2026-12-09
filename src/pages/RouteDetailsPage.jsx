@@ -39,8 +39,15 @@ const transitBadgeColors = [
 export default function RouteDetailsPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { journey, savedRoutes, addSavedRoute, setTrackingTarget, dbStops, submitCommunityReport } =
-    useApp();
+  const {
+    journey,
+    savedRoutes,
+    addSavedRoute,
+    setTrackingTarget,
+    dbBuses,
+    dbStops,
+    submitCommunityReport,
+  } = useApp();
 
   const activeJourney = location.state?.journeyData || journey.selectedJourney;
 
@@ -108,18 +115,22 @@ export default function RouteDetailsPage() {
   };
 
   const handleTrackThisBus = () => {
-    // PHASE 3 INTEGRATION (Live Bus Tracking):
-    // Attach live vehicle tracking stream using `firstBusOrTransitLeg.routeName` and
-    // `firstBusOrTransitLeg.from` (boarding stop ID & coordinates) instead of demo Bus 56 simulation.
     const boardingName = firstBusOrTransitLeg?.from?.name || 'Salkia School Road';
-    const matchedDemoStop = bus56Stops.find((s) =>
-      boardingName.toLowerCase().includes(s.name.split(' ')[0].toLowerCase())
+    const normalizedBoarding = boardingName.toLowerCase();
+    const firstToken = normalizedBoarding.split(' ')[0];
+    const matchedDbStop = dbStops.find(
+      (s) =>
+        s.name.toLowerCase() === normalizedBoarding || s.name.toLowerCase().includes(firstToken)
+    );
+    const matchedDemoStop = bus56Stops.find(
+      (s) =>
+        s.name.toLowerCase() === normalizedBoarding || s.name.toLowerCase().includes(firstToken)
     );
 
     setTrackingTarget({
       busNumber: firstBusOrTransitLeg?.routeName || 'Bus 56',
       boardingStopName: boardingName,
-      stopId: matchedDemoStop ? matchedDemoStop.id : 'stop_1',
+      stopId: matchedDbStop?.id || matchedDemoStop?.id || boardingName,
     });
     navigate('/track');
   };
@@ -387,6 +398,13 @@ export default function RouteDetailsPage() {
           );
         }}
         busNumber={reportTarget?.busNumber || firstBusOrTransitLeg?.routeName || 'Bus 56'}
+        busId={
+          dbBuses.find(
+            (b) =>
+              b.bus_number?.toLowerCase() ===
+              String(reportTarget?.busNumber || firstBusOrTransitLeg?.routeName || '').toLowerCase()
+          )?.id || null
+        }
         stops={dbStops}
         defaultStopName={reportTarget?.stopName || ''}
       />

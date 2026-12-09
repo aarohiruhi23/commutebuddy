@@ -269,6 +269,11 @@ export default function NotificationsPage() {
     const chosenBus = dbBuses.find((b) => b.id === newTrip.busId) || dbBuses[0];
     const chosenStop = dbStops.find((s) => s.id === newTrip.stopId) || dbStops[0];
 
+    if (!chosenBus?.id || !chosenStop?.id) {
+      setTripError('Bus routes and stops are still loading. Please try again in a moment.');
+      return;
+    }
+
     try {
       await addTrackedTrip({
         busId: chosenBus.id,
