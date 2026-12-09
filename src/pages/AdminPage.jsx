@@ -14,6 +14,7 @@ import {
   ShieldAlert,
   UserCheck,
 } from 'lucide-react';
+import { Badge, Button, Card, Input, Select, Textarea } from '../components/ui';
 import {
   assignBusDriver,
   createOfficialDisruption,
@@ -135,11 +136,11 @@ export default function AdminPage() {
     <div className="max-w-5xl mx-auto space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C084FC]">
             <ShieldAlert className="w-4 h-4" aria-hidden="true" />
             <span>Administrator Console</span>
           </div>
-          <h2 className="mt-1 font-display text-2xl font-bold text-slate-900 dark:text-white">
+          <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#F5F0FF] tracking-tight">
             Moderation, Disruptions &amp; Fleet Assignment
           </h2>
         </div>
@@ -147,118 +148,117 @@ export default function AdminPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             to="/admin/health"
-            className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium inline-flex items-center gap-1.5"
+            className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[rgba(168,85,247,0.34)] bg-[#1A1527] hover:bg-[#231C33] text-xs sm:text-sm font-semibold text-[#F5F0FF] inline-flex items-center gap-1.5 transition-colors"
           >
-            <Activity
-              className="w-4 h-4 text-emerald-600 dark:text-emerald-400"
-              aria-hidden="true"
-            />
+            <Activity className="w-4 h-4 text-[#C084FC]" aria-hidden="true" />
             <span>System Health</span>
           </Link>
-          <button
+          <Button
             type="button"
+            size="sm"
+            variant="secondary"
             onClick={loadData}
             disabled={loading}
-            className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium inline-flex items-center gap-1.5"
+            leftIcon={
+              <RefreshCw
+                className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
+            }
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-            <span>Refresh</span>
-          </button>
+            Refresh
+          </Button>
         </div>
       </div>
 
       {errorMsg && (
-        <div className="rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 p-4 text-sm text-red-700 dark:text-red-300">
+        <div
+          role="alert"
+          className="rounded-xl bg-[#231C33] border-2 border-[#C084FC] p-4 text-sm text-[#F5F0FF]"
+        >
           {errorMsg}
         </div>
       )}
 
       {actionMsg && (
-        <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-4 text-sm text-emerald-800 dark:text-emerald-200 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+        <div className="rounded-xl bg-[#1A1527] border border-[#A855F7]/60 p-4 text-sm text-[#F5F0FF] flex items-center gap-2 shadow-[0_0_24px_-10px_rgba(168,85,247,0.5)]">
+          <CheckCircle2 className="w-4 h-4 text-[#C084FC] shrink-0" aria-hidden="true" />
           <span>{actionMsg}</span>
         </div>
       )}
 
       {loading ? (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-10 flex items-center justify-center gap-3 text-sm text-slate-600 dark:text-slate-300">
-          <Loader2 className="w-5 h-5 animate-spin text-blue-600" aria-hidden="true" />
+        <Card className="p-10 flex items-center justify-center gap-3 text-sm text-[#F5F0FF]/75">
+          <Loader2 className="w-5 h-5 animate-spin text-[#C084FC]" aria-hidden="true" />
           <span>Loading moderation queue...</span>
-        </div>
+        </Card>
       ) : (
         <>
           {/* 1. Flagged & Moderated Community Reports */}
-          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4">
+          <Card as="section" className="space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <Flag className="w-4 h-4 text-orange-600 dark:text-orange-400" aria-hidden="true" />
-                <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                <Flag className="w-4 h-4 text-[#C084FC]" aria-hidden="true" />
+                <h3 className="font-display text-lg font-bold text-[#F5F0FF]">
                   Flagged &amp; Hidden Community Reports ({flaggedReports.length})
                 </h3>
               </div>
             </div>
 
             {flaggedReports.length === 0 ? (
-              <p className="text-sm text-slate-500 dark:text-slate-400">
-                No flagged or hidden reports right now.
-              </p>
+              <p className="text-sm text-[#F5F0FF]/65">No flagged or hidden reports right now.</p>
             ) : (
-              <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+              <div className="divide-y divide-[rgba(168,85,247,0.16)] border border-[rgba(168,85,247,0.22)] rounded-xl overflow-hidden">
                 {flaggedReports.map((r) => (
                   <div
                     key={r.id}
-                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#0B0912]/45"
                   >
                     <div className="space-y-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2 text-xs">
-                        <span className="font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
-                          {r.report_type}
-                        </span>
-                        <span className="font-semibold text-orange-600 dark:text-orange-400">
+                        <Badge variant="outline">{r.report_type}</Badge>
+                        <span className="font-semibold text-[#C084FC]">
                           {r.flagCount} {r.flagCount === 1 ? 'flag' : 'flags'}
                         </span>
-                        <span className="text-slate-500">Status: {r.status}</span>
+                        <span className="text-[#F5F0FF]/60">Status: {r.status}</span>
                       </div>
-                      <p className="text-sm text-slate-800 dark:text-slate-100">
-                        {r.note || 'No note provided'}
-                      </p>
+                      <p className="text-sm text-[#F5F0FF]">{r.note || 'No note provided'}</p>
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
                       {r.status !== 'hidden' ? (
-                        <button
+                        <Button
                           type="button"
+                          size="sm"
+                          variant="danger"
                           onClick={() => handleModerateReport(r.id, 'hidden')}
-                          className="min-h-[38px] px-3 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                          leftIcon={<EyeOff className="w-3.5 h-3.5" aria-hidden="true" />}
                         >
-                          <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Hide</span>
-                        </button>
+                          Hide
+                        </Button>
                       ) : (
-                        <button
+                        <Button
                           type="button"
+                          size="sm"
+                          variant="primary"
                           onClick={() => handleModerateReport(r.id, 'active')}
-                          className="min-h-[38px] px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                          leftIcon={<Eye className="w-3.5 h-3.5" aria-hidden="true" />}
                         >
-                          <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Restore</span>
-                        </button>
+                          Restore
+                        </Button>
                       )}
                     </div>
                   </div>
                 ))}
               </div>
             )}
-          </section>
+          </Card>
 
           {/* 2. Official Service Disruptions */}
-          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5">
+          <Card as="section" className="space-y-5">
             <div className="flex items-center gap-2">
-              <AlertTriangle
-                className="w-4 h-4 text-blue-600 dark:text-blue-400"
-                aria-hidden="true"
-              />
-              <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+              <AlertTriangle className="w-4 h-4 text-[#C084FC]" aria-hidden="true" />
+              <h3 className="font-display text-lg font-bold text-[#F5F0FF]">
                 Official Service Disruptions
               </h3>
             </div>
@@ -267,75 +267,47 @@ export default function AdminPage() {
               onSubmit={handleCreateDisruption}
               className="grid grid-cols-1 sm:grid-cols-2 gap-4"
             >
-              <div>
-                <label
-                  htmlFor="disr-title"
-                  className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1"
-                >
-                  Notice Title
-                </label>
-                <input
-                  id="disr-title"
-                  type="text"
-                  maxLength={120}
-                  value={disruptionForm.title}
-                  onChange={(e) => setDisruptionForm((p) => ({ ...p, title: e.target.value }))}
-                  placeholder="e.g., Howrah Bridge lane maintenance"
-                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
-                />
-              </div>
+              <Input
+                id="disr-title"
+                label="Notice Title"
+                type="text"
+                maxLength={120}
+                value={disruptionForm.title}
+                onChange={(e) => setDisruptionForm((p) => ({ ...p, title: e.target.value }))}
+                placeholder="e.g., Howrah Bridge lane maintenance"
+              />
 
               <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label
-                    htmlFor="disr-severity"
-                    className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1"
-                  >
-                    Severity
-                  </label>
-                  <select
-                    id="disr-severity"
-                    value={disruptionForm.severity}
-                    onChange={(e) => setDisruptionForm((p) => ({ ...p, severity: e.target.value }))}
-                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
-                  >
-                    <option value="info">Info</option>
-                    <option value="warning">Warning</option>
-                    <option value="critical">Critical</option>
-                  </select>
-                </div>
-                <div>
-                  <label
-                    htmlFor="disr-bus"
-                    className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1"
-                  >
-                    Affected Bus
-                  </label>
-                  <select
-                    id="disr-bus"
-                    value={disruptionForm.busId}
-                    onChange={(e) => setDisruptionForm((p) => ({ ...p, busId: e.target.value }))}
-                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
-                  >
-                    <option value="">All routes</option>
-                    {buses.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.bus_number}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <Select
+                  id="disr-severity"
+                  label="Severity"
+                  value={disruptionForm.severity}
+                  onChange={(e) => setDisruptionForm((p) => ({ ...p, severity: e.target.value }))}
+                >
+                  <option value="info">Info</option>
+                  <option value="warning">Warning</option>
+                  <option value="critical">Critical</option>
+                </Select>
+
+                <Select
+                  id="disr-bus"
+                  label="Affected Bus"
+                  value={disruptionForm.busId}
+                  onChange={(e) => setDisruptionForm((p) => ({ ...p, busId: e.target.value }))}
+                >
+                  <option value="">All routes</option>
+                  {buses.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.bus_number}
+                    </option>
+                  ))}
+                </Select>
               </div>
 
               <div className="sm:col-span-2">
-                <label
-                  htmlFor="disr-desc"
-                  className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1"
-                >
-                  Details
-                </label>
-                <textarea
+                <Textarea
                   id="disr-desc"
+                  label="Details"
                   rows={2}
                   maxLength={500}
                   value={disruptionForm.description}
@@ -343,78 +315,73 @@ export default function AdminPage() {
                     setDisruptionForm((p) => ({ ...p, description: e.target.value }))
                   }
                   placeholder="Describe expected delays or diversion details..."
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <button
+                <Button
                   type="submit"
-                  disabled={submittingDisruption}
-                  className="min-h-[42px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold inline-flex items-center gap-1.5"
+                  variant="primary"
+                  loading={submittingDisruption}
+                  leftIcon={<Plus className="w-4 h-4" aria-hidden="true" />}
                 >
-                  <Plus className="w-4 h-4" aria-hidden="true" />
-                  <span>{submittingDisruption ? 'Publishing...' : 'Publish Official Notice'}</span>
-                </button>
+                  {submittingDisruption ? 'Publishing...' : 'Publish Official Notice'}
+                </Button>
               </div>
             </form>
 
             {disruptions.length > 0 && (
-              <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+              <div className="divide-y divide-[rgba(168,85,247,0.16)] border border-[rgba(168,85,247,0.22)] rounded-xl overflow-hidden">
                 {disruptions.map((d) => (
-                  <div key={d.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div
+                    key={d.id}
+                    className="p-4 flex flex-wrap items-center justify-between gap-3 bg-[#0B0912]/45"
+                  >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 text-xs">
-                        <span className="font-semibold uppercase px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">
+                        <Badge variant={d.severity === 'critical' ? 'critical' : 'outline'}>
                           {d.source} · {d.severity}
-                        </span>
-                        <span
-                          className={
-                            d.is_active ? 'text-emerald-600 font-semibold' : 'text-slate-400'
-                          }
-                        >
+                        </Badge>
+                        <Badge variant={d.is_active ? 'solid' : 'muted'}>
                           {d.is_active ? 'Active' : 'Resolved'}
-                        </span>
+                        </Badge>
                       </div>
-                      <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
-                        {d.title}
-                      </p>
-                      <p className="text-xs text-slate-600 dark:text-slate-300">{d.description}</p>
+                      <p className="mt-1.5 text-sm font-bold text-[#F5F0FF]">{d.title}</p>
+                      <p className="text-xs text-[#F5F0FF]/70">{d.description}</p>
                     </div>
 
-                    <button
+                    <Button
                       type="button"
+                      size="sm"
+                      variant="secondary"
                       onClick={() => handleToggleDisruption(d.id, d.is_active)}
-                      className="min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
                     >
                       {d.is_active ? 'Mark Resolved' : 'Re-activate'}
-                    </button>
+                    </Button>
                   </div>
                 ))}
               </div>
             )}
-          </section>
+          </Card>
 
           {/* 3. Driver Assignment to Buses */}
-          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4">
+          <Card as="section" className="space-y-4">
             <div className="flex items-center gap-2">
-              <Bus className="w-4 h-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
-              <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+              <Bus className="w-4 h-4 text-[#C084FC]" aria-hidden="true" />
+              <h3 className="font-display text-lg font-bold text-[#F5F0FF]">
                 Assign Drivers to Buses
               </h3>
             </div>
 
-            <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+            <div className="divide-y divide-[rgba(168,85,247,0.16)] border border-[rgba(168,85,247,0.22)] rounded-xl overflow-hidden">
               {buses.map((bus) => (
                 <div
                   key={bus.id}
-                  className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#0B0912]/45"
                 >
                   <div>
-                    <p className="text-sm font-bold text-slate-900 dark:text-white">
-                      {bus.bus_number}
-                    </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">{bus.operator}</p>
+                    <p className="text-sm font-bold text-[#F5F0FF]">{bus.bus_number}</p>
+                    <p className="text-xs text-[#F5F0FF]/65">{bus.operator}</p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
@@ -424,7 +391,7 @@ export default function AdminPage() {
                       onChange={(e) =>
                         setDriverAssignments((p) => ({ ...p, [bus.id]: e.target.value }))
                       }
-                      className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm"
+                      className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[rgba(168,85,247,0.28)] bg-[#120F1C] text-xs sm:text-sm text-[#F5F0FF] focus:outline-none focus:ring-2 focus:ring-[#A855F7]/70"
                     >
                       <option value="">Unassigned</option>
                       {driverProfiles.map((prof) => (
@@ -434,19 +401,20 @@ export default function AdminPage() {
                       ))}
                     </select>
 
-                    <button
+                    <Button
                       type="button"
+                      size="sm"
+                      variant="primary"
                       onClick={() => handleAssignDriver(bus.id)}
-                      className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                      leftIcon={<UserCheck className="w-3.5 h-3.5" aria-hidden="true" />}
                     >
-                      <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Save</span>
-                    </button>
+                      Save
+                    </Button>
                   </div>
                 </div>
               ))}
             </div>
-          </section>
+          </Card>
         </>
       )}
     </div>

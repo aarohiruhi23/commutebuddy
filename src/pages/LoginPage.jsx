@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowRight, Bus, Loader2, Radio } from 'lucide-react';
+import { AlertCircle, ArrowRight, Eye, EyeOff, Radio } from 'lucide-react';
 import { PublicNavbar } from '../components/Navbar';
+import Logo from '../components/Logo';
+import { Badge, Button, GlassPanel, Input } from '../components/ui';
+import { BRAND } from '../config/brand';
 import { useApp } from '../context/AppContext';
 import { demoUser } from '../data/demoData';
 
@@ -17,6 +20,7 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -72,162 +76,141 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#0B0912] text-[#F5F0FF] cb-ambient-glow">
       <PublicNavbar />
 
       <main className="flex-1 flex items-center justify-center px-4 py-10 sm:py-14">
-        <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-sm">
+        <GlassPanel strong padding="p-6 sm:p-8" className="w-full max-w-md">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 text-blue-600 dark:text-blue-400">
-              <Bus className="w-5 h-5" aria-hidden="true" />
-              <span className="text-sm font-semibold">Commuter Sign In</span>
-            </div>
+            <Logo size="sm" />
             {isDemoMode && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800">
-                <Radio className="w-3 h-3" aria-hidden="true" />
-                <span>Demo mode</span>
-              </span>
+              <Badge variant="outline" icon={<Radio className="w-3 h-3" aria-hidden="true" />}>
+                Demo mode
+              </Badge>
             )}
           </div>
 
-          <h1 className="mt-2 font-display text-2xl font-bold text-slate-900 dark:text-white">
-            Welcome back
-          </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-            Log in to check your saved trips and live bus updates.
+          <h1 className="mt-5 font-display text-2xl font-bold text-[#F5F0FF]">Welcome back</h1>
+          <p className="mt-1 text-sm text-[#F5F0FF]/70">
+            Log in to {BRAND.name} to check your saved trips and live bus updates.
           </p>
 
           <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
-            <div>
-              <label
-                htmlFor="login-email"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5"
-              >
-                Email Address
-              </label>
-              <input
-                id="login-email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
-              />
-              {errors.email && (
-                <p className="mt-1.5 text-xs text-red-600 dark:text-red-400 flex items-center gap-1">
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>{errors.email}</span>
-                </p>
-              )}
-            </div>
+            <Input
+              id="login-email"
+              label="Email Address"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              error={errors.email}
+            />
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label
                   htmlFor="login-password"
-                  className="block text-sm font-medium text-slate-700 dark:text-slate-200"
+                  className="block text-sm font-medium text-[#F5F0FF]/90"
                 >
                   Password
                 </label>
                 <Link
                   to="/forgot-password"
-                  className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
+                  className="text-xs font-semibold text-[#C084FC] hover:underline"
                 >
                   Forgot password?
                 </Link>
               </div>
-              <input
+              <Input
                 id="login-password"
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
+                error={errors.password}
+                rightElement={
+                  <button
+                    type="button"
+                    aria-pressed={showPassword}
+                    aria-label={showPassword ? 'Hide characters' : 'Show characters'}
+                    title={showPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="min-w-[36px] min-h-[36px] rounded-lg flex items-center justify-center text-[#C084FC] hover:bg-[#231C33] cursor-pointer"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" aria-hidden="true" />
+                    ) : (
+                      <Eye className="w-4 h-4" aria-hidden="true" />
+                    )}
+                  </button>
+                }
               />
-              {errors.password && (
-                <p className="mt-1.5 text-xs text-red-600 dark:text-red-400 flex items-center gap-1">
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>{errors.password}</span>
-                </p>
-              )}
             </div>
 
             {submitError && (
-              <div className="rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 p-3 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <div
+                role="alert"
+                className="rounded-xl bg-[#231C33] border-2 border-[#C084FC]/70 p-3 text-xs text-[#F5F0FF] flex items-start gap-2"
+              >
+                <AlertCircle
+                  className="w-4 h-4 text-[#C084FC] shrink-0 mt-0.5"
+                  aria-hidden="true"
+                />
                 <span>{submitError}</span>
               </div>
             )}
 
-            <button
+            <Button
               type="submit"
-              disabled={submitting}
-              className="w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors"
+              fullWidth
+              loading={submitting}
+              rightIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}
             >
-              {submitting ? (
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              )}
-              <span>{submitting ? 'Signing in...' : 'Log In'}</span>
-            </button>
+              {submitting ? 'Signing in...' : 'Log In'}
+            </Button>
           </form>
 
           {!isDemoMode && GOOGLE_AUTH_ENABLED && (
             <div className="mt-4">
-              <button
-                type="button"
-                onClick={handleGoogleSignIn}
-                className="w-full min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-sm font-semibold transition-colors"
-              >
+              <Button variant="secondary" fullWidth onClick={handleGoogleSignIn}>
                 Continue with Google
-              </button>
+              </Button>
             </div>
           )}
 
-          <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col gap-3">
+          <div className="mt-5 pt-5 border-t border-[rgba(168,85,247,0.18)] flex flex-col gap-3">
             {isDemoMode && (
-              <button
-                type="button"
-                onClick={handleDemoEnter}
-                className="w-full min-h-[44px] px-4 py-2 rounded-xl border border-orange-200 dark:border-orange-800 bg-orange-50/80 dark:bg-orange-950/40 hover:bg-orange-100 dark:hover:bg-orange-950/60 text-orange-800 dark:text-orange-200 text-xs font-semibold transition-colors"
-              >
+              <Button variant="outline" fullWidth size="sm" onClick={handleDemoEnter}>
                 Continue in Demo mode ({demoUser.name})
-              </button>
+              </Button>
             )}
-            <p className="text-center text-sm text-slate-600 dark:text-slate-400">
-              New to CommuteBuddy?{' '}
-              <Link
-                to="/register"
-                className="font-semibold text-blue-600 dark:text-blue-400 hover:underline"
-              >
+            <p className="text-center text-sm text-[#F5F0FF]/70">
+              New to {BRAND.name}?{' '}
+              <Link to="/register" className="font-semibold text-[#C084FC] hover:underline">
                 Create an account
               </Link>
             </p>
-            <p className="text-center text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-center text-xs text-[#F5F0FF]/60">
               Bus operator or tester?{' '}
-              <Link
-                to="/driver"
-                className="font-medium text-blue-600 dark:text-blue-400 hover:underline"
-              >
+              <Link to="/driver" className="font-semibold text-[#C084FC] hover:underline">
                 Driver GPS Sharing
               </Link>
             </p>
-            <div className="flex items-center justify-center gap-4 text-[11px] text-slate-400 pt-1">
-              <Link to="/privacy" className="hover:text-slate-600 dark:hover:text-slate-300">
+            <div className="flex items-center justify-center gap-4 text-[11px] text-[#F5F0FF]/55 pt-1">
+              <Link to="/privacy" className="hover:text-[#C084FC] transition-colors">
                 Privacy
               </Link>
-              <Link to="/terms" className="hover:text-slate-600 dark:hover:text-slate-300">
+              <Link to="/terms" className="hover:text-[#C084FC] transition-colors">
                 Terms
               </Link>
-              <Link to="/contact" className="hover:text-slate-600 dark:hover:text-slate-300">
+              <Link to="/contact" className="hover:text-[#C084FC] transition-colors">
                 Contact
               </Link>
             </div>
           </div>
-        </div>
+        </GlassPanel>
       </main>
     </div>
   );

@@ -10,7 +10,7 @@ export default function LocationAutocomplete({
   onChangeLocation,
   placeholder,
   icon: Icon = MapPin,
-  iconColorClass = 'text-blue-600 dark:text-blue-400',
+  iconColorClass = 'text-[#C084FC]',
   rightAction = null,
 }) {
   const [inputText, setInputText] = useState(value?.name || '');
@@ -57,7 +57,6 @@ export default function LocationAutocomplete({
       setErrorMsg('');
       try {
         const nominatimResults = await searchLocations(query, controller.signal);
-        // Also find cached transit stops matching the query so stops are easy to pick
         const localMatches = getCachedStops()
           .filter((s) => s.name.toLowerCase().includes(query.toLowerCase()))
           .slice(0, 3)
@@ -79,7 +78,6 @@ export default function LocationAutocomplete({
           err.message ||
             'Unable to fetch location suggestions. Check your connection or tap the map.'
         );
-        // Still offer cached transit stop matches as fallback when offline/rate-limited
         const localMatches = getCachedStops()
           .filter((s) => s.name.toLowerCase().includes(query.toLowerCase()))
           .slice(0, 4)
@@ -126,7 +124,7 @@ export default function LocationAutocomplete({
   return (
     <div ref={wrapperRef} className="relative">
       <div className="flex items-center justify-between gap-2 mb-1.5">
-        <label htmlFor={id} className="text-sm font-medium text-slate-700 dark:text-slate-200">
+        <label htmlFor={id} className="text-sm font-semibold text-[#F5F0FF]/90">
           {label}
         </label>
         {rightAction}
@@ -149,18 +147,18 @@ export default function LocationAutocomplete({
             if (suggestions.length > 0) setIsOpen(true);
           }}
           placeholder={placeholder}
-          className="w-full min-h-[46px] pl-10 pr-10 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+          className="w-full min-h-[46px] pl-10 pr-10 py-2.5 rounded-xl border border-[rgba(168,85,247,0.26)] bg-[#120F1C] text-[#F5F0FF] placeholder:text-[#F5F0FF]/45 text-sm focus:outline-none focus:ring-2 focus:ring-[#A855F7] focus:border-[#A855F7]"
         />
         {isLoading && (
           <Loader2
-            className="w-4 h-4 text-blue-600 animate-spin absolute right-3.5 top-1/2 -translate-y-1/2"
+            className="w-4 h-4 text-[#C084FC] animate-spin absolute right-3.5 top-1/2 -translate-y-1/2"
             aria-label="Searching locations"
           />
         )}
       </div>
 
       {errorMsg && (
-        <p className="mt-1.5 text-xs text-orange-600 dark:text-orange-400 flex items-center gap-1.5">
+        <p className="mt-1.5 text-xs text-[#C084FC] flex items-center gap-1.5">
           <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span>{errorMsg}</span>
         </p>
@@ -169,26 +167,19 @@ export default function LocationAutocomplete({
       {isOpen && suggestions.length > 0 && (
         <ul
           role="listbox"
-          className="absolute z-30 mt-1.5 w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg max-h-60 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800"
+          className="absolute z-30 mt-1.5 w-full bg-[#120F1C] border border-[rgba(192,132,252,0.34)] rounded-xl shadow-[0_20px_50px_rgba(5,3,10,0.95)] max-h-60 overflow-y-auto divide-y divide-[rgba(168,85,247,0.14)]"
         >
           {suggestions.map((item) => (
             <li key={item.id}>
               <button
                 type="button"
                 onClick={() => handleSelectSuggestion(item)}
-                className="w-full text-left px-3.5 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-start gap-2.5"
+                className="w-full text-left px-3.5 py-2.5 hover:bg-[#1A1527] transition-colors flex items-start gap-2.5 cursor-pointer"
               >
-                <MapPin
-                  className="w-4 h-4 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0"
-                  aria-hidden="true"
-                />
+                <MapPin className="w-4 h-4 text-[#C084FC] mt-0.5 shrink-0" aria-hidden="true" />
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-slate-900 dark:text-white truncate">
-                    {item.name}
-                  </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                    {item.displayName}
-                  </p>
+                  <p className="text-sm font-medium text-[#F5F0FF] truncate">{item.name}</p>
+                  <p className="text-xs text-[#F5F0FF]/60 truncate">{item.displayName}</p>
                 </div>
               </button>
             </li>

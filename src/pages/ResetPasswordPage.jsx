@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, KeyRound, Loader2 } from 'lucide-react';
+import { CheckCircle2, KeyRound } from 'lucide-react';
 import { PublicNavbar } from '../components/Navbar';
+import { Button, GlassPanel, Input, Toast } from '../components/ui';
+import { BRAND } from '../config/brand';
 import { useApp } from '../context/AppContext';
 
 export default function ResetPasswordPage() {
@@ -42,99 +44,76 @@ export default function ResetPasswordPage() {
   const canReset = isAuthenticated || passwordRecoveryMode;
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#0B0912] text-[#F5F0FF] cb-ambient-glow">
       <PublicNavbar />
 
       <main className="flex-1 flex items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-sm space-y-5">
-          <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400">
+        <GlassPanel strong padding="p-6 sm:p-8" className="w-full max-w-md space-y-5">
+          <div className="flex items-center gap-2 text-[#C084FC]">
             <KeyRound className="w-5 h-5" aria-hidden="true" />
             <span className="text-sm font-semibold">Set New Password</span>
           </div>
 
           <div>
-            <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+            <h1 className="font-display text-2xl font-bold text-[#F5F0FF]">
               Choose a new password
             </h1>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-              Enter a strong password to finish recovering your CommuteBuddy account.
+            <p className="mt-1 text-sm text-[#F5F0FF]/70">
+              Enter a strong password to finish recovering your {BRAND.name} account.
             </p>
           </div>
 
           {!canReset ? (
             <div className="space-y-4">
-              <div className="rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800 p-4 text-xs sm:text-sm text-orange-800 dark:text-orange-200">
-                Open the password reset link from your email to continue, or request a new reset
-                link.
-              </div>
+              <Toast variant="warning">
+                <p className="text-xs sm:text-sm">
+                  Open the password reset link from your email to continue, or request a new reset
+                  link.
+                </p>
+              </Toast>
               <Link
                 to="/forgot-password"
-                className="inline-flex items-center justify-center w-full min-h-[44px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
+                className="inline-flex items-center justify-center w-full min-h-[44px] px-4 py-2 rounded-xl bg-gradient-to-br from-[#A855F7] to-[#C084FC] text-[#0B0912] text-sm font-bold"
               >
                 Request Reset Link
               </Link>
             </div>
           ) : done ? (
-            <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-4 flex items-center gap-2 text-sm font-medium text-emerald-800 dark:text-emerald-200">
-              <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
-              <span>Password updated! Redirecting to your dashboard...</span>
-            </div>
+            <Toast variant="success">
+              <span className="inline-flex items-center gap-2 text-sm font-medium">
+                <CheckCircle2 className="w-5 h-5 shrink-0 text-[#C084FC]" aria-hidden="true" />
+                <span>Password updated! Redirecting to your dashboard...</span>
+              </span>
+            </Toast>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label
-                  htmlFor="reset-password"
-                  className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5"
-                >
-                  New Password
-                </label>
-                <input
-                  id="reset-password"
-                  type="password"
-                  autoComplete="new-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Minimum 6 characters"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600"
-                />
-              </div>
+              <Input
+                id="reset-password"
+                label="New Password"
+                type="password"
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Minimum 6 characters"
+              />
 
-              <div>
-                <label
-                  htmlFor="reset-confirm-password"
-                  className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5"
-                >
-                  Confirm New Password
-                </label>
-                <input
-                  id="reset-confirm-password"
-                  type="password"
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Re-enter password"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600"
-                />
-              </div>
+              <Input
+                id="reset-confirm-password"
+                label="Confirm New Password"
+                type="password"
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Re-enter password"
+                error={errorMsg}
+              />
 
-              {errorMsg && (
-                <p className="text-xs text-red-600 dark:text-red-400 flex items-center gap-1.5">
-                  <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>{errorMsg}</span>
-                </p>
-              )}
-
-              <button
-                type="submit"
-                disabled={submitting}
-                className="w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors"
-              >
-                {submitting && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-                <span>{submitting ? 'Updating...' : 'Save New Password'}</span>
-              </button>
+              <Button type="submit" fullWidth loading={submitting}>
+                {submitting ? 'Updating...' : 'Save New Password'}
+              </Button>
             </form>
           )}
-        </div>
+        </GlassPanel>
       </main>
     </div>
   );

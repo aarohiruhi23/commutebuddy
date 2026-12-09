@@ -42,9 +42,9 @@ export default function MapLocationPicker({ activeTarget, fromPoint, toPoint, on
       stops.forEach((stop) => {
         L.circleMarker([stop.lat, stop.lng], {
           radius: 4,
-          color: '#2563EB',
-          fillColor: '#FFFFFF',
-          fillOpacity: 0.9,
+          color: '#C084FC',
+          fillColor: '#120F1C',
+          fillOpacity: 0.95,
           weight: 1.5,
         })
           .addTo(stopLayer)
@@ -94,7 +94,7 @@ export default function MapLocationPicker({ activeTarget, fromPoint, toPoint, on
 
     if (fromPoint?.lat != null && fromPoint?.lng != null) {
       const fromMarker = L.marker([fromPoint.lat, fromPoint.lng], {
-        icon: createPinIcon('From', '#2563EB'),
+        icon: createPinIcon('From', '#A855F7', '#0B0912'),
       })
         .addTo(map)
         .bindPopup(`<strong>From:</strong> ${escapeHtml(fromPoint.name)}`);
@@ -103,7 +103,7 @@ export default function MapLocationPicker({ activeTarget, fromPoint, toPoint, on
 
     if (toPoint?.lat != null && toPoint?.lng != null) {
       const toMarker = L.marker([toPoint.lat, toPoint.lng], {
-        icon: createPinIcon('To', '#16A34A'),
+        icon: createPinIcon('To', '#C084FC', '#0B0912'),
       })
         .addTo(map)
         .bindPopup(`<strong>To:</strong> ${escapeHtml(toPoint.name)}`);
@@ -115,29 +115,29 @@ export default function MapLocationPicker({ activeTarget, fromPoint, toPoint, on
     <div
       role="region"
       aria-label="Interactive map location picker"
-      className="w-full h-72 sm:h-80 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900"
+      className="w-full h-72 sm:h-80 rounded-2xl overflow-hidden border border-[rgba(168,85,247,0.28)] bg-[#0B0912]"
     >
       <div ref={containerRef} className="w-full h-full" />
     </div>
   );
 }
 
-function createPinIcon(label, bg) {
+function createPinIcon(label, bg, ink) {
   return L.divIcon({
     className: 'custom-stop-marker',
     iconSize: [52, 28],
     iconAnchor: [26, 14],
     html: `<div style="
       padding: 4px 8px;
-      border-radius: 8px;
+      border-radius: 10px;
       background: ${bg};
-      color: #FFFFFF;
-      border: 2px solid #FFFFFF;
+      color: ${ink};
+      border: 2px solid #F5F0FF;
       font-family: Plus Jakarta Sans, sans-serif;
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 800;
       text-align: center;
-      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.25);
+      box-shadow: 0 4px 14px rgba(168, 85, 247, 0.55);
     ">${label}</div>`,
   });
 }

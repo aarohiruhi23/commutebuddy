@@ -11,6 +11,7 @@ import {
   TrainFront,
   TramFront,
 } from 'lucide-react';
+import { Button } from './ui';
 
 const modeConfig = {
   bus: { icon: Bus, label: 'Bus' },
@@ -75,21 +76,19 @@ function RouteCard({
 
   return (
     <article
-      className={`bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 transition-all border ${
+      className={`bg-[#120F1C] rounded-2xl p-5 sm:p-6 transition-all border ${
         isSelected
-          ? 'border-blue-600 ring-1 ring-blue-600/20 shadow-sm'
-          : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+          ? 'border-[#C084FC] ring-1 ring-[#A855F7]/40 shadow-[0_0_28px_-10px_rgba(168,85,247,0.6)]'
+          : 'border-[rgba(168,85,247,0.2)] hover:bg-[#1A1527] hover:border-[rgba(192,132,252,0.45)]'
       }`}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 font-mono-tabular">
+          <p className="text-xs font-medium text-[#C084FC]/90 font-mono-tabular">
             {timeWindow}
             {firstBoarding ? ` · Board at ${firstBoarding}` : ''}
           </p>
-          <h3 className="mt-1 font-display text-lg font-bold text-slate-900 dark:text-white">
-            {title}
-          </h3>
+          <h3 className="mt-1 font-display text-lg font-bold text-[#F5F0FF]">{title}</h3>
         </div>
 
         {onToggleCompare && (
@@ -98,17 +97,17 @@ function RouteCard({
             onClick={() => onToggleCompare(journey.id)}
             disabled={!isCompared && compareDisabled}
             aria-pressed={isCompared}
-            className={`min-h-[36px] px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 transition-colors disabled:opacity-45 ${
+            className={`min-h-[38px] px-3 py-1.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-45 cursor-pointer ${
               isCompared
-                ? 'bg-blue-50 border-blue-600 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
-                : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                ? 'bg-[#231C33] border-[#C084FC] text-[#F5F0FF]'
+                : 'bg-[#0B0912] border-[rgba(168,85,247,0.24)] text-[#F5F0FF]/75 hover:bg-[#1A1527] hover:text-[#F5F0FF]'
             }`}
           >
             <span
               className={`w-3.5 h-3.5 rounded flex items-center justify-center border ${
                 isCompared
-                  ? 'bg-blue-600 border-blue-600 text-white'
-                  : 'border-slate-400 dark:border-slate-500'
+                  ? 'bg-[#A855F7] border-[#C084FC] text-[#0B0912]'
+                  : 'border-[rgba(168,85,247,0.45)]'
               }`}
             >
               {isCompared && <Check className="w-2.5 h-2.5" aria-hidden="true" />}
@@ -118,8 +117,8 @@ function RouteCard({
         )}
       </div>
 
-      {/* Sequential transport mode icons */}
-      <div className="mt-4 flex flex-wrap items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+      {/* Sequential transport mode badges */}
+      <div className="mt-4 flex flex-wrap items-center gap-2 text-sm text-[#F5F0FF]">
         {journey.legs.map((leg, idx) => {
           const item = modeConfig[leg.mode] || modeConfig.bus;
           const Icon = item.icon;
@@ -127,17 +126,20 @@ function RouteCard({
           return (
             <div key={`${journey.id}_leg_${idx}`} className="flex items-center gap-1.5">
               <span
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border ${
                   leg.mode === 'walk'
-                    ? 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
-                    : 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
+                    ? 'bg-[#0B0912] border-dashed border-[rgba(168,85,247,0.28)] text-[#F5F0FF]/75'
+                    : 'bg-[#231C33] border-[rgba(192,132,252,0.34)] text-[#C084FC]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>{label}</span>
               </span>
               {idx < journey.legs.length - 1 && (
-                <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                <ChevronRight
+                  className="w-3.5 h-3.5 text-[#C084FC]/60 shrink-0"
+                  aria-hidden="true"
+                />
               )}
             </div>
           );
@@ -145,39 +147,35 @@ function RouteCard({
       </div>
 
       {/* Metrics row + Select action */}
-      <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-700 dark:text-slate-300">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900 dark:text-white tabular-nums">
-            <Clock
-              className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0"
-              aria-hidden="true"
-            />
+      <div className="mt-5 pt-4 border-t border-[rgba(168,85,247,0.14)] flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[#F5F0FF]/78">
+          <span className="inline-flex items-center gap-1.5 font-bold text-[#F5F0FF] tabular-nums">
+            <Clock className="w-4 h-4 text-[#C084FC] shrink-0" aria-hidden="true" />
             {journey.totalDurationMin} mins
           </span>
           <span className="inline-flex items-center gap-1 tabular-nums">
-            <IndianRupee className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
+            <IndianRupee className="w-3.5 h-3.5 text-[#C084FC]/80 shrink-0" aria-hidden="true" />
             {journey.totalCost}
           </span>
           <span className="inline-flex items-center gap-1.5 tabular-nums">
-            <Footprints className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
+            <Footprints className="w-4 h-4 text-[#C084FC]/80 shrink-0" aria-hidden="true" />
             {journey.walkingDistanceM} m walk
           </span>
           <span className="inline-flex items-center gap-1.5 tabular-nums">
-            <Repeat className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
+            <Repeat className="w-3.5 h-3.5 text-[#C084FC]/80 shrink-0" aria-hidden="true" />
             {journey.changes === 0
               ? 'Direct (0 changes)'
               : `${journey.changes} ${journey.changes === 1 ? 'change' : 'changes'}`}
           </span>
         </div>
 
-        <button
-          type="button"
+        <Button
           onClick={() => onSelect(journey)}
-          className="w-full sm:w-auto min-h-[44px] px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+          rightIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}
+          className="w-full sm:w-auto whitespace-nowrap"
         >
-          <span>Select</span>
-          <ArrowRight className="w-4 h-4" aria-hidden="true" />
-        </button>
+          Select
+        </Button>
       </div>
     </article>
   );

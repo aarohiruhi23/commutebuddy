@@ -2,11 +2,11 @@ import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { escapeHtml } from '../utils/sanitize';
 
-const legPalette = ['#2563EB', '#0D9488', '#D97706', '#7C3AED', '#EA580C'];
+const legPalette = ['#A855F7', '#C084FC'];
 
 /**
  * Multi-leg Leaflet map for Route Details screen.
- * Draws each transit leg in a distinct color and walking legs as dashed lines,
+ * Draws each transit leg in neon purple accents and walking legs as dashed lines,
  * with markers for origin, boarding stops, changing points, and destination.
  */
 export default function RouteLegMap({ journey }) {
@@ -50,13 +50,24 @@ export default function RouteLegMap({ journey }) {
       coords.forEach((c) => allCoords.push(c));
 
       const isWalk = leg.mode === 'walk';
-      const color = isWalk ? '#64748B' : legPalette[transitColorIdx % legPalette.length];
+      const color = isWalk
+        ? 'rgba(245, 240, 255, 0.52)'
+        : legPalette[transitColorIdx % legPalette.length];
       if (!isWalk) transitColorIdx += 1;
+
+      if (!isWalk) {
+        L.polyline(coords, {
+          color: '#C084FC',
+          weight: 9,
+          opacity: 0.22,
+          lineJoin: 'round',
+        }).addTo(map);
+      }
 
       L.polyline(coords, {
         color,
         weight: isWalk ? 4 : 5,
-        opacity: isWalk ? 0.85 : 0.9,
+        opacity: isWalk ? 0.8 : 0.95,
         dashArray: isWalk ? '6, 8' : undefined,
         lineJoin: 'round',
       })
@@ -69,9 +80,9 @@ export default function RouteLegMap({ journey }) {
       if (!isWalk && leg.stops && leg.stops.length > 2) {
         leg.stops.slice(1, -1).forEach((stop) => {
           L.circleMarker([stop.lat, stop.lng], {
-            radius: 4,
-            color,
-            fillColor: '#FFFFFF',
+            radius: 4.5,
+            color: '#C084FC',
+            fillColor: '#120F1C',
             fillOpacity: 1,
             weight: 2,
           })
@@ -84,10 +95,11 @@ export default function RouteLegMap({ journey }) {
       if (!isWalk) {
         const isTransfer = journey.legs.slice(0, index).some((prev) => prev.mode !== 'walk');
         const label = isTransfer ? 'Change' : 'Board';
-        const markerColor = isTransfer ? '#D97706' : color;
+        const markerBg = isTransfer ? '#231C33' : '#A855F7';
+        const markerInk = isTransfer ? '#C084FC' : '#0B0912';
 
         L.marker([leg.from.lat, leg.from.lng], {
-          icon: createStopBadgeIcon(label, markerColor),
+          icon: createStopBadgeIcon(label, markerBg, markerInk),
         })
           .addTo(map)
           .bindPopup(
@@ -102,7 +114,7 @@ export default function RouteLegMap({ journey }) {
 
     if (firstLeg?.from) {
       L.marker([firstLeg.from.lat, firstLeg.from.lng], {
-        icon: createStopBadgeIcon('Start', '#0F172A'),
+        icon: createStopBadgeIcon('Start', '#120F1C', '#F5F0FF'),
       })
         .addTo(map)
         .bindPopup(`<strong>Start:</strong> ${escapeHtml(firstLeg.from.name)}`);
@@ -110,7 +122,7 @@ export default function RouteLegMap({ journey }) {
 
     if (lastLeg?.to) {
       L.marker([lastLeg.to.lat, lastLeg.to.lng], {
-        icon: createStopBadgeIcon('End', '#16A34A'),
+        icon: createStopBadgeIcon('End', '#C084FC', '#0B0912'),
       })
         .addTo(map)
         .bindPopup(`<strong>Destination:</strong> ${escapeHtml(lastLeg.to.name)}`);
@@ -140,14 +152,14 @@ export default function RouteLegMap({ journey }) {
     <div
       role="region"
       aria-label="Interactive multi-leg route map"
-      className="w-full h-[320px] sm:h-[420px] lg:h-[480px] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900"
+      className="w-full h-[320px] sm:h-[420px] lg:h-[480px] rounded-2xl overflow-hidden border border-[rgba(168,85,247,0.28)] bg-[#0B0912]"
     >
       <div ref={containerRef} className="w-full h-full" />
     </div>
   );
 }
 
-function createStopBadgeIcon(text, bg) {
+function createStopBadgeIcon(text, bg, ink) {
   return L.divIcon({
     className: 'custom-stop-marker',
     iconSize: [58, 26],
@@ -156,13 +168,13 @@ function createStopBadgeIcon(text, bg) {
       padding: 3px 8px;
       border-radius: 8px;
       background: ${bg};
-      color: #FFFFFF;
-      border: 2px solid #FFFFFF;
+      color: ${ink};
+      border: 2px solid #C084FC;
       font-family: Plus Jakarta Sans, sans-serif;
       font-size: 11px;
-      font-weight: 700;
+      font-weight: 800;
       text-align: center;
-      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.3);
+      box-shadow: 0 4px 12px rgba(11, 9, 18, 0.75);
       white-space: nowrap;
     ">${text}</div>`,
   });

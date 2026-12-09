@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#2563EB" />
+    <meta name="theme-color" content="#0B0912" />
     <title>Offline — CommuteBuddy</title>
     <style>
       body {
@@ -14,58 +14,75 @@
         justify-content: center;
         padding: 24px;
         font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-        background: #f8fafc;
-        color: #0f172a;
+        background: radial-gradient(circle at 50% 0%, rgba(168, 85, 247, 0.16), #0b0912 65%);
+        background-color: #0b0912;
+        color: #f5f0ff;
       }
       .card {
         max-width: 420px;
         width: 100%;
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 16px;
-        padding: 28px;
+        background: #120f1c;
+        border: 1px solid rgba(168, 85, 247, 0.28);
+        border-radius: 24px;
+        padding: 32px 28px;
         text-align: center;
-        box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+        box-shadow: 0 24px 60px rgba(5, 3, 10, 0.9);
+      }
+      .logo-wrap {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 18px;
       }
       .badge {
         display: inline-block;
-        padding: 4px 10px;
-        border-radius: 8px;
-        background: #fff7ed;
-        color: #c2410c;
-        border: 1px solid #fed7aa;
+        padding: 5px 12px;
+        border-radius: 999px;
+        background: #231c33;
+        color: #c084fc;
+        border: 1px dashed rgba(168, 85, 247, 0.45);
         font-size: 12px;
         font-weight: 600;
-        margin-bottom: 12px;
+        margin-bottom: 14px;
       }
       h1 {
-        margin: 0 0 8px;
+        margin: 0 0 10px;
         font-size: 22px;
         font-weight: 700;
+        color: #f5f0ff;
       }
       p {
-        margin: 0 0 20px;
+        margin: 0 0 24px;
         font-size: 14px;
-        line-height: 1.55;
-        color: #475569;
+        line-height: 1.6;
+        color: rgba(245, 240, 255, 0.75);
       }
       button {
-        background: #2563eb;
-        color: #ffffff;
+        background: linear-gradient(135deg, #a855f7, #c084fc);
+        color: #0b0912;
         border: 0;
-        border-radius: 12px;
-        padding: 12px 20px;
+        border-radius: 14px;
+        padding: 13px 22px;
+        min-height: 44px;
         font-size: 14px;
-        font-weight: 600;
+        font-weight: 700;
         cursor: pointer;
       }
       button:hover {
-        background: #1d4ed8;
+        filter: brightness(1.08);
       }
     </style>
   </head>
   <body>
     <main class="card">
+      <div class="logo-wrap">
+        <svg width="52" height="52" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect x="2" y="2" width="60" height="60" rx="16" fill="#1A1527" stroke="#A855F7" stroke-opacity="0.45" stroke-width="2" />
+          <path d="M 44 20 C 39 14.5 29.5 13.5 22.5 18 C 15.5 22.5 13.5 32 16.5 39.5 C 19.5 47 28 50.5 36.5 48 C 40 47 42.5 45 44.5 42.5" stroke="#C084FC" stroke-width="5.5" stroke-linecap="round" />
+          <circle cx="44" cy="20" r="4" fill="#120F1C" stroke="#C084FC" stroke-width="2.5" />
+          <circle cx="44.5" cy="42.5" r="4.5" fill="#C084FC" />
+          <circle cx="44.5" cy="42.5" r="2" fill="#F5F0FF" />
+        </svg>
+      </div>
       <span class="badge">You are offline</span>
       <h1>No internet connection</h1>
       <p>

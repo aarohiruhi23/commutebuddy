@@ -4,7 +4,7 @@ import { escapeHtml } from '../utils/sanitize';
 
 /**
  * Interactive Leaflet map displaying bus route polyline, ordered stops, and
- * smoothly animated, heading-rotated bus marker.
+ * smoothly animated, heading-rotated bus marker in strict purple-on-black theme.
  */
 export default function MapView({
   stops,
@@ -18,6 +18,7 @@ export default function MapView({
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
+  const haloPolylineRef = useRef(null);
   const polylineRef = useRef(null);
   const busMarkerRef = useRef(null);
   const stopMarkersRef = useRef([]);
@@ -41,10 +42,17 @@ export default function MapView({
       maxZoom: 19,
     }).addTo(map);
 
+    const haloPolyline = L.polyline(routePath || [], {
+      color: '#C084FC',
+      weight: 10,
+      opacity: 0.24,
+      lineJoin: 'round',
+    }).addTo(map);
+
     const polyline = L.polyline(routePath || [], {
-      color: '#2563EB',
+      color: '#A855F7',
       weight: 5,
-      opacity: 0.85,
+      opacity: 0.92,
       lineJoin: 'round',
     }).addTo(map);
 
@@ -63,6 +71,7 @@ export default function MapView({
     }
 
     mapRef.current = map;
+    haloPolylineRef.current = haloPolyline;
     polylineRef.current = polyline;
     prevPosRef.current = busPosition;
 
@@ -78,6 +87,7 @@ export default function MapView({
       map.stop();
       map.remove();
       mapRef.current = null;
+      haloPolylineRef.current = null;
       polylineRef.current = null;
       busMarkerRef.current = null;
       stopMarkersRef.current = [];
@@ -88,12 +98,15 @@ export default function MapView({
   useEffect(() => {
     const map = mapRef.current;
     const polyline = polylineRef.current;
+    const haloPolyline = haloPolylineRef.current;
     if (!map || !polyline) return;
 
     if (routePath && routePath.length > 0) {
+      haloPolyline?.setLatLngs(routePath);
       polyline.setLatLngs(routePath);
       map.fitBounds(polyline.getBounds(), { padding: [36, 36], animate: false });
     } else {
+      haloPolyline?.setLatLngs([]);
       polyline.setLatLngs([]);
     }
   }, [routePath]);
@@ -121,24 +134,24 @@ export default function MapView({
           width: 26px;
           height: 26px;
           border-radius: 9999px;
-          background: ${isSelected ? '#2563EB' : isLast ? '#16A34A' : '#FFFFFF'};
-          color: ${isSelected || isLast ? '#FFFFFF' : '#1E293B'};
-          border: 2.5px solid ${isSelected ? '#1D4ED8' : isLast ? '#15803D' : '#2563EB'};
+          background: ${isSelected ? '#A855F7' : isLast ? '#C084FC' : '#120F1C'};
+          color: ${isSelected || isLast ? '#0B0912' : '#F5F0FF'};
+          border: 2.5px solid ${isSelected ? '#F5F0FF' : isLast ? '#F5F0FF' : '#A855F7'};
           display: flex;
           align-items: center;
           justify-content: center;
           font-size: 11px;
-          font-weight: 700;
-          box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+          font-weight: 800;
+          box-shadow: 0 2px 10px rgba(168, 85, 247, 0.45);
         ">${orderNum}</div>`,
       });
 
       const marker = L.marker(coords, { icon: stopIcon }).addTo(map);
       marker.bindPopup(
         `<div style="font-family: DM Sans, sans-serif; min-width: 150px;">
-          <div style="font-weight: 700; color: #0F172A;">${orderNum}. ${escapeHtml(stop.name)}</div>
-          <div style="font-size: 12px; color: #475569; margin-top: 2px;">${escapeHtml(stop.area || '')}</div>
-          <div style="font-size: 12px; color: #2563EB; margin-top: 4px; font-weight: 600;">
+          <div style="font-weight: 700; color: #F5F0FF;">${orderNum}. ${escapeHtml(stop.name)}</div>
+          <div style="font-size: 12px; color: rgba(245, 240, 255, 0.72); margin-top: 2px;">${escapeHtml(stop.area || '')}</div>
+          <div style="font-size: 12px; color: #C084FC; margin-top: 4px; font-weight: 600;">
             ${isFirst ? 'Origin Stop' : isLast ? 'Destination Terminus' : `Scheduled: ${escapeHtml(stop.scheduledTime || '')}`}
           </div>
         </div>`
@@ -218,7 +231,6 @@ export default function MapView({
     const step = (now) => {
       const elapsed = now - startTime;
       const t = Math.min(1, elapsed / durationMs);
-      // Ease-out cubic
       const eased = 1 - Math.pow(1 - t, 3);
       const lat = startPos[0] + (endPos[0] - startPos[0]) * eased;
       const lng = startPos[1] + (endPos[1] - startPos[1]) * eased;
@@ -238,7 +250,7 @@ export default function MapView({
     <div
       role="region"
       aria-label={`Interactive live map for ${busNumber}`}
-      className="relative w-full h-full min-h-[340px] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900"
+      className="relative w-full h-full min-h-[340px] rounded-2xl overflow-hidden border border-[rgba(168,85,247,0.3)] bg-[#0B0912] shadow-[0_18px_48px_-14px_rgba(5,3,10,0.9)]"
     >
       <div ref={containerRef} className="w-full h-full min-h-[340px]" />
     </div>
@@ -248,7 +260,9 @@ export default function MapView({
 function createBusIcon(status, heading = 0, busNumber = 'Bus 56') {
   const isWarning = status === 'Delayed' || status === 'Delayed signal';
   const isOffline = status === 'Tracking unavailable' || status === 'Not operating';
-  const bg = isOffline ? '#64748B' : isWarning ? '#EA580C' : '#2563EB';
+  const bg = isOffline ? '#120F1C' : isWarning ? '#231C33' : '#A855F7';
+  const fg = isOffline ? '#F5F0FF' : isWarning ? '#C084FC' : '#0B0912';
+  const border = isOffline ? 'rgba(168,85,247,0.45)' : isWarning ? '#C084FC' : '#F5F0FF';
   const rotation = typeof heading === 'number' && !Number.isNaN(heading) ? heading : 0;
   const shortCode = escapeHtml(
     String(busNumber)
@@ -274,7 +288,7 @@ function createBusIcon(status, heading = 0, busNumber = 'Bus 56') {
           height: 0;
           border-left: 6px solid transparent;
           border-right: 6px solid transparent;
-          border-bottom: 8px solid ${bg};
+          border-bottom: 8px solid ${border};
           margin-top: -2px;
         "></div>
       </div>
@@ -283,9 +297,9 @@ function createBusIcon(status, heading = 0, busNumber = 'Bus 56') {
         height: 38px;
         border-radius: 12px;
         background: ${bg};
-        color: #FFFFFF;
-        border: 2.5px solid #FFFFFF;
-        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.35);
+        color: ${fg};
+        border: 2.5px solid ${border};
+        box-shadow: 0 0 20px rgba(168, 85, 247, 0.72);
         display: flex;
         flex-direction: column;
         align-items: center;

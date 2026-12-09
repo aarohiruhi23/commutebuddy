@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import BusStatusBadge from '../components/BusStatusBadge';
 import NotificationItem from '../components/NotificationItem';
+import { Card, EmptyState, GlassPanel } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { useLiveBusTracking } from '../hooks/useLiveBusTracking';
 import { detectCommunityDisruptionSignal } from '../services/communityService';
@@ -23,6 +24,7 @@ export default function DashboardPage() {
   const {
     user,
     defaultRoute,
+    savedRoutes,
     notifications,
     unreadCount,
     markNotificationRead,
@@ -120,21 +122,32 @@ export default function DashboardPage() {
       }`
     : defaultRoute?.summary;
 
+  const etaHeadline =
+    !liveTracking.isDemoMode && !liveTracking.hasLiveTelemetry
+      ? 'No GPS yet'
+      : liveTracking.eta.passedStop
+        ? 'Passed stop'
+        : liveTracking.eta.minutesAway === 0
+          ? 'Arriving'
+          : liveTracking.eta.minutesAway != null
+            ? `${liveTracking.eta.minutesAway} mins`
+            : '—';
+
   return (
     <div className="space-y-6">
       {/* Greeting Header */}
       <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#C084FC]">
             {user.commuterLabel} · {user.homeArea}
           </p>
-          <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
+          <h2 className="mt-1 font-display text-2xl sm:text-3xl font-extrabold text-[#F5F0FF]">
             Good morning, {user.name.split(' ')[0]}
           </h2>
         </div>
         <Link
           to="/plan"
-          className="min-h-[44px] px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap self-start sm:self-auto"
+          className="min-h-[44px] px-5 py-2.5 rounded-xl bg-gradient-to-br from-[#A855F7] to-[#C084FC] text-[#0B0912] text-sm font-bold inline-flex items-center justify-center gap-2 hover:brightness-110 transition-all shadow-[0_8px_24px_-6px_rgba(168,85,247,0.55)] whitespace-nowrap self-start sm:self-auto"
         >
           <Compass className="w-4 h-4" aria-hidden="true" />
           <span>Plan New Journey</span>
@@ -144,143 +157,156 @@ export default function DashboardPage() {
       {(topDisruption || communitySignal) && (
         <section
           aria-label="Service alert"
-          className="rounded-2xl border border-orange-200 dark:border-orange-800 bg-orange-50/70 dark:bg-orange-950/30 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3"
+          className="rounded-2xl border-2 border-[#C084FC]/60 bg-[#231C33] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-[0_0_28px_-8px_rgba(168,85,247,0.65)]"
         >
           <div className="flex items-start gap-3 min-w-0">
-            <AlertTriangle
-              className="w-5 h-5 text-orange-600 dark:text-orange-400 shrink-0 mt-0.5"
-              aria-hidden="true"
-            />
+            <div className="w-9 h-9 rounded-xl bg-[#120F1C] border border-[rgba(192,132,252,0.4)] flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-4 h-4 text-[#C084FC]" aria-hidden="true" />
+            </div>
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-orange-800 dark:text-orange-300">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#C084FC]">
                 {topDisruption
                   ? topDisruption.source === 'official'
                     ? 'Official service notice'
                     : 'Community disruption alert'
                   : 'Community report'}
               </p>
-              <p className="text-sm font-bold text-slate-900 dark:text-white">
+              <p className="text-sm font-bold text-[#F5F0FF] mt-0.5">
                 {topDisruption ? topDisruption.title : communitySignal.label}
               </p>
             </div>
           </div>
           <Link
             to="/track"
-            className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-orange-200 dark:border-orange-800 text-xs font-semibold text-orange-800 dark:text-orange-200 hover:bg-orange-100/60 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+            className="min-h-[40px] px-4 py-2 rounded-xl bg-[#120F1C] border border-[rgba(192,132,252,0.45)] text-xs font-semibold text-[#F5F0FF] hover:bg-[#1A1527] transition-colors whitespace-nowrap inline-flex items-center"
           >
             View Live &amp; Backups
           </Link>
         </section>
       )}
 
-      {/* My Regular Trip Card powered by Routing Engine */}
-      <section
-        aria-labelledby="regular-trip-heading"
-        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold text-blue-600 dark:text-blue-400">
-              My Regular Trip · Smart Route Finder
-            </p>
-            <h3
-              id="regular-trip-heading"
-              className="mt-1 font-display text-xl font-bold text-slate-900 dark:text-white"
-            >
-              {defaultRoute ? defaultRoute.name : 'No Default Trip Selected'}
-            </h3>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-              {loadingRegular
-                ? 'Finding best route for your regular trip...'
-                : defaultRoute
-                  ? `${defaultRoute.from} → ${defaultRoute.to} · ${bestSummary}`
-                  : 'Save a route and set it as your default trip for quick morning access.'}
-            </p>
-          </div>
-          <BusStatusBadge status={liveTracking.liveStatus} />
-        </div>
-
-        <div className="mt-5 pt-5 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-center">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-              <Clock className="w-5 h-5" aria-hidden="true" />
-            </div>
-            <div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Next Bus ETA{' '}
-                {liveTracking.isDemoMode
-                  ? '· Sample Demo'
-                  : liveTracking.hasLiveTelemetry
-                    ? '· Live GPS'
-                    : '· Offline'}
-              </p>
-              <p className="font-display text-lg font-bold text-slate-900 dark:text-white tabular-nums">
-                {!liveTracking.isDemoMode && !liveTracking.hasLiveTelemetry
-                  ? 'No GPS yet'
-                  : liveTracking.eta.passedStop
-                    ? 'Passed stop'
-                    : liveTracking.eta.minutesAway === 0
-                      ? 'Arriving'
-                      : liveTracking.eta.minutesAway != null
-                        ? `${liveTracking.eta.minutesAway} mins`
-                        : '—'}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-              <IndianRupee className="w-5 h-5" aria-hidden="true" />
-            </div>
-            <div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Best Option</p>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white tabular-nums">
-                {bestRegularJourney
-                  ? `${bestRegularJourney.totalDurationMin} mins · ₹${bestRegularJourney.totalCost}`
-                  : 'Bus 56 Direct'}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0">
-              <MapPin className="w-5 h-5" aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs text-slate-500 dark:text-slate-400">Boarding Stop</p>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
-                {transitLegs[0]?.from?.name || defaultRoute?.boardingStop || 'Salkia School Road'}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap lg:justify-end gap-2">
-            {bestRegularJourney && (
-              <button
-                type="button"
-                onClick={handleViewRegularDetails}
-                className="flex-1 sm:flex-initial min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
-              >
-                <Route className="w-4 h-4" aria-hidden="true" />
-                <span>Details</span>
-              </button>
-            )}
+      {/* Next-Bus Countdown Hero Card / Empty State */}
+      {savedRoutes.length === 0 && !defaultRoute ? (
+        <EmptyState
+          icon={<Compass className="w-6 h-6" aria-hidden="true" />}
+          title="Plan your first trip"
+          description="Search multi-modal bus, train, and metro options and save your regular route for instant countdowns."
+          action={
             <Link
-              to="/track"
-              className="flex-1 sm:flex-initial min-h-[44px] px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-700 text-white text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+              to="/plan"
+              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-gradient-to-br from-[#A855F7] to-[#C084FC] text-[#0B0912] text-sm font-bold inline-flex items-center gap-2"
             >
-              <span>Track Bus</span>
+              <span>Plan your first trip</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
+          }
+        />
+      ) : (
+        <GlassPanel
+          as="section"
+          strong
+          aria-labelledby="regular-trip-heading"
+          className="relative overflow-hidden"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 -right-24 w-64 h-64 rounded-full bg-[#A855F7]/18 blur-3xl"
+          />
+
+          <div className="relative flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#C084FC]">
+                My Regular Trip · Smart Route Finder
+              </p>
+              <h3
+                id="regular-trip-heading"
+                className="mt-1 font-display text-xl sm:text-2xl font-bold text-[#F5F0FF]"
+              >
+                {defaultRoute ? defaultRoute.name : 'No Default Trip Selected'}
+              </h3>
+              <p className="mt-1 text-sm text-[#F5F0FF]/72">
+                {loadingRegular
+                  ? 'Finding best route for your regular trip...'
+                  : defaultRoute
+                    ? `${defaultRoute.from} → ${defaultRoute.to} · ${bestSummary}`
+                    : 'Save a route and set it as your default trip for quick morning access.'}
+              </p>
+            </div>
+            <BusStatusBadge status={liveTracking.liveStatus} />
           </div>
-        </div>
-      </section>
+
+          <div className="relative mt-5 pt-5 border-t border-[rgba(168,85,247,0.18)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-center">
+            <div className="flex items-center gap-3 rounded-xl bg-[#120F1C]/80 border border-[rgba(168,85,247,0.18)] p-3">
+              <div className="w-10 h-10 rounded-xl bg-[#231C33] text-[#C084FC] flex items-center justify-center shrink-0">
+                <Clock className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div>
+                <p className="text-xs text-[#F5F0FF]/60">
+                  Next Bus ETA{' '}
+                  {liveTracking.isDemoMode
+                    ? '· Sample Demo'
+                    : liveTracking.hasLiveTelemetry
+                      ? '· Live GPS'
+                      : '· Offline'}
+                </p>
+                <p className="font-mono-tabular text-lg font-bold text-[#F5F0FF]">{etaHeadline}</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 rounded-xl bg-[#120F1C]/80 border border-[rgba(168,85,247,0.18)] p-3">
+              <div className="w-10 h-10 rounded-xl bg-[#231C33] text-[#C084FC] flex items-center justify-center shrink-0">
+                <IndianRupee className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div>
+                <p className="text-xs text-[#F5F0FF]/60">Best Option</p>
+                <p className="text-sm font-semibold text-[#F5F0FF] tabular-nums">
+                  {bestRegularJourney
+                    ? `${bestRegularJourney.totalDurationMin} mins · ₹${bestRegularJourney.totalCost}`
+                    : 'Bus 56 Direct'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 rounded-xl bg-[#120F1C]/80 border border-[rgba(168,85,247,0.18)] p-3">
+              <div className="w-10 h-10 rounded-xl bg-[#231C33] text-[#C084FC] flex items-center justify-center shrink-0">
+                <MapPin className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs text-[#F5F0FF]/60">Boarding Stop</p>
+                <p className="text-sm font-semibold text-[#F5F0FF] truncate">
+                  {transitLegs[0]?.from?.name || defaultRoute?.boardingStop || 'Salkia School Road'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap lg:justify-end gap-2">
+              {bestRegularJourney && (
+                <button
+                  type="button"
+                  onClick={handleViewRegularDetails}
+                  className="flex-1 sm:flex-initial min-h-[44px] px-3.5 py-2 rounded-xl border border-[rgba(168,85,247,0.34)] bg-[#120F1C] hover:bg-[#231C33] text-xs sm:text-sm font-semibold text-[#F5F0FF] inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <Route className="w-4 h-4 text-[#C084FC]" aria-hidden="true" />
+                  <span>Details</span>
+                </button>
+              )}
+              <Link
+                to="/track"
+                className="flex-1 sm:flex-initial min-h-[44px] px-4 py-2 rounded-xl bg-gradient-to-br from-[#A855F7] to-[#C084FC] text-[#0B0912] hover:brightness-110 text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 transition-all whitespace-nowrap"
+              >
+                <span>Track Bus</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </GlassPanel>
+      )}
 
       {/* Quick Actions */}
       <section aria-labelledby="quick-actions-heading">
         <h3
           id="quick-actions-heading"
-          className="font-display text-base font-bold text-slate-900 dark:text-white mb-3"
+          className="font-display text-base font-bold text-[#F5F0FF] mb-3"
         >
           Quick Actions
         </h3>
@@ -291,18 +317,16 @@ export default function DashboardPage() {
               <Link
                 key={action.to}
                 to={action.to}
-                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500 dark:hover:border-blue-500 rounded-2xl p-4 sm:p-5 transition-colors flex flex-col justify-between min-h-[112px]"
+                className="group bg-[#120F1C] border border-[rgba(168,85,247,0.18)] hover:bg-[#1A1527] hover:border-[#C084FC]/60 rounded-2xl p-4 sm:p-5 transition-all flex flex-col justify-between min-h-[118px] hover:shadow-[0_0_24px_-8px_rgba(168,85,247,0.45)]"
               >
-                <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-[#231C33] border border-[rgba(168,85,247,0.28)] text-[#C084FC] flex items-center justify-center group-hover:scale-105 transition-transform">
                   <Icon className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div className="mt-3">
-                  <p className="font-display font-semibold text-sm sm:text-base text-slate-900 dark:text-white">
+                  <p className="font-display font-bold text-sm sm:text-base text-[#F5F0FF]">
                     {action.label}
                   </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    {action.description}
-                  </p>
+                  <p className="text-xs text-[#F5F0FF]/65 mt-0.5">{action.description}</p>
                 </div>
               </Link>
             );
@@ -315,19 +339,19 @@ export default function DashboardPage() {
         <div className="flex items-center justify-between gap-4 mb-3">
           <h3
             id="recent-alerts-heading"
-            className="font-display text-base font-bold text-slate-900 dark:text-white"
+            className="font-display text-base font-bold text-[#F5F0FF]"
           >
             Upcoming Alerts &amp; Recent Updates
           </h3>
           <Link
             to="/notifications"
-            className="text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline whitespace-nowrap"
+            className="text-sm font-semibold text-[#C084FC] hover:underline whitespace-nowrap"
           >
             View all
           </Link>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden divide-y divide-slate-100 dark:divide-slate-800">
+        <Card padding="p-0" className="overflow-hidden divide-y divide-[rgba(168,85,247,0.14)]">
           {recentNotifications.length > 0 ? (
             recentNotifications.map((notification) => (
               <NotificationItem
@@ -338,15 +362,15 @@ export default function DashboardPage() {
             ))
           ) : (
             <div className="p-8 text-center">
-              <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
+              <p className="text-sm font-semibold text-[#F5F0FF]">
                 No recent alerts or notifications.
               </p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              <p className="mt-1 text-xs text-[#F5F0FF]/60">
                 Arrival reminders for your bus will appear here.
               </p>
             </div>
           )}
-        </div>
+        </Card>
       </section>
     </div>
   );

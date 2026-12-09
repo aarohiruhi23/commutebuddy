@@ -85,9 +85,9 @@ function GlobalConnectivityAndUpdateBanners() {
       {isOffline && (
         <div
           role="status"
-          className="bg-orange-600 text-white px-4 py-2 text-xs sm:text-sm font-medium flex items-center justify-center gap-2"
+          className="bg-[#231C33] border-b border-[#C084FC]/50 text-[#F5F0FF] px-4 py-2 text-xs sm:text-sm font-medium flex items-center justify-center gap-2"
         >
-          <WifiOff className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <WifiOff className="w-4 h-4 text-[#C084FC] shrink-0" aria-hidden="true" />
           <span>You are offline — showing cached interface while live GPS &amp; search pause.</span>
         </div>
       )}
@@ -95,13 +95,13 @@ function GlobalConnectivityAndUpdateBanners() {
       {waitingRegistration && (
         <div
           role="status"
-          className="fixed bottom-20 lg:bottom-5 right-4 z-50 max-w-sm bg-slate-900 dark:bg-blue-700 text-white rounded-2xl shadow-xl border border-slate-700 dark:border-blue-500 px-4 py-3 flex items-center justify-between gap-3"
+          className="fixed bottom-20 lg:bottom-5 right-4 z-50 max-w-sm bg-[#1A1527] text-[#F5F0FF] rounded-2xl shadow-[0_18px_48px_rgba(5,3,10,0.95)] border border-[#C084FC]/50 px-4 py-3 flex items-center justify-between gap-3"
         >
           <span className="text-xs sm:text-sm font-medium">New version available, refresh</span>
           <button
             type="button"
             onClick={handleApplyUpdate}
-            className="min-h-[36px] px-3 py-1.5 rounded-xl bg-white text-slate-900 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-slate-100 shrink-0"
+            className="min-h-[36px] px-3 py-1.5 rounded-xl bg-gradient-to-br from-[#A855F7] to-[#C084FC] text-[#0B0912] text-xs font-bold inline-flex items-center gap-1.5 hover:brightness-110 shrink-0 cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Refresh</span>

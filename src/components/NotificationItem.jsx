@@ -4,35 +4,35 @@ import { AlertTriangle, Bell, Bus, Check, Clock, Info, WifiOff } from 'lucide-re
 const typeIcons = {
   minutes_15: {
     icon: Clock,
-    style: 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400',
+    style: 'bg-[#231C33] text-[#C084FC] border border-[rgba(168,85,247,0.3)]',
   },
   minutes_5: {
     icon: Bell,
-    style: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400',
+    style: 'bg-gradient-to-br from-[#A855F7] to-[#C084FC] text-[#0B0912]',
   },
   approaching: {
     icon: Bus,
-    style: 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400',
+    style: 'bg-gradient-to-br from-[#A855F7] to-[#C084FC] text-[#0B0912]',
   },
   delay: {
     icon: AlertTriangle,
-    style: 'bg-orange-50 text-orange-600 dark:bg-orange-950/60 dark:text-orange-400',
+    style: 'bg-[#231C33] text-[#C084FC] border border-[#C084FC]/60',
   },
   tracking_unavailable: {
     icon: WifiOff,
-    style: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+    style: 'bg-[#1A1527] text-[#F5F0FF]/65 border border-dashed border-[rgba(168,85,247,0.28)]',
   },
   unavailable: {
     icon: WifiOff,
-    style: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+    style: 'bg-[#1A1527] text-[#F5F0FF]/65 border border-dashed border-[rgba(168,85,247,0.28)]',
   },
   reminder: {
     icon: Bell,
-    style: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400',
+    style: 'bg-[#231C33] text-[#C084FC] border border-[rgba(168,85,247,0.3)]',
   },
   info: {
     icon: Info,
-    style: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+    style: 'bg-[#1A1527] text-[#F5F0FF]/75 border border-[rgba(168,85,247,0.2)]',
   },
 };
 
@@ -44,7 +44,7 @@ function NotificationItem({ notification, onMarkRead }) {
   return (
     <div
       className={`flex items-start gap-4 p-4 sm:p-5 transition-colors ${
-        notification.read ? 'bg-white dark:bg-slate-900' : 'bg-blue-50/40 dark:bg-blue-950/20'
+        notification.read ? 'bg-[#120F1C]' : 'bg-[#1A1527] shadow-[inset_3px_0_0_0_#A855F7]'
       }`}
     >
       <div
@@ -57,24 +57,20 @@ function NotificationItem({ notification, onMarkRead }) {
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3
             className={`text-sm sm:text-base font-semibold ${
-              notification.read
-                ? 'text-slate-800 dark:text-slate-200'
-                : 'text-slate-900 dark:text-white'
+              notification.read ? 'text-[#F5F0FF]/85' : 'text-[#F5F0FF]'
             }`}
           >
             {notification.title}
           </h3>
-          <span className="text-xs text-slate-500 dark:text-slate-400 font-mono-tabular whitespace-nowrap">
+          <span className="text-xs text-[#F5F0FF]/55 font-mono-tabular whitespace-nowrap">
             {notification.timestamp}
           </span>
         </div>
 
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-          {bodyText}
-        </p>
+        <p className="mt-1 text-sm text-[#F5F0FF]/72 leading-relaxed">{bodyText}</p>
 
-        <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
-          <span>{notification.busNumber || 'Bus 56'}</span>
+        <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs text-[#F5F0FF]/58">
+          <span className="font-medium text-[#C084FC]">{notification.busNumber || 'Bus 56'}</span>
           {notification.stopName && (
             <>
               <span aria-hidden="true">·</span>
@@ -89,7 +85,7 @@ function NotificationItem({ notification, onMarkRead }) {
               <button
                 type="button"
                 onClick={() => onMarkRead(notification.id)}
-                className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:underline font-medium min-h-[32px]"
+                className="inline-flex items-center gap-1 text-[#C084FC] hover:underline font-semibold min-h-[36px] cursor-pointer"
               >
                 <Check className="w-3.5 h-3.5" aria-hidden="true" />
                 Mark as read

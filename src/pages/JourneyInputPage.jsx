@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import LocationAutocomplete from '../components/LocationAutocomplete';
 import SkeletonCard from '../components/SkeletonCard';
+import { Badge, Button, Card, GlassPanel } from '../components/ui';
+import { BRAND } from '../config/brand';
 import { useApp } from '../context/AppContext';
 import { reverseGeocode } from '../services/geocodingService';
 import {
@@ -192,159 +194,152 @@ export default function JourneyInputPage() {
     <div className="max-w-3xl mx-auto space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
-            Plan Your Journey
-          </h2>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+          <h2 className="font-display text-2xl font-bold text-[#F5F0FF]">Plan Your Journey</h2>
+          <p className="mt-1 text-sm text-[#F5F0FF]/70">
             Search any Kolkata location via OpenStreetMap, use GPS, or tap the map to find
             multi-modal bus, train, and metro routes.
           </p>
         </div>
         {transitStatus.source === 'supabase' ? (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800 whitespace-nowrap">
-            <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Live Supabase schedule</span>
-          </span>
+          <Badge variant="solid" icon={<ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />}>
+            Live Supabase schedule
+          </Badge>
         ) : (
           transitStatus.offlineNotice && (
-            <span
+            <Badge
+              variant="muted"
               title={transitStatus.reason || 'Using bundled transit timetable'}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800 whitespace-nowrap"
+              icon={<WifiOff className="w-3.5 h-3.5" aria-hidden="true" />}
             >
-              <WifiOff className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Offline data</span>
-            </span>
+              Offline data
+            </Badge>
           )
         )}
       </div>
 
-      <form
+      <GlassPanel
+        as="form"
+        strong
         onSubmit={handleSubmit}
-        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-7 space-y-5"
+        padding="p-5 sm:p-7"
+        className="space-y-5"
       >
-        <div className="space-y-4">
-          <LocationAutocomplete
-            id="from-location"
-            label="From"
-            value={fromLoc}
-            onChangeLocation={setFromLoc}
-            placeholder="Search area, bus stop, or station (e.g., Salkia)"
-            icon={MapPin}
-            iconColorClass="text-blue-600 dark:text-blue-400"
-            rightAction={
-              <button
-                type="button"
-                onClick={() => setShowGeoExplain(true)}
-                disabled={geoLoading}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline min-h-[32px] disabled:opacity-60"
-              >
-                {geoLoading ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
-                )}
-                <span>{geoLoading ? 'Locating...' : 'Use my current location'}</span>
-              </button>
-            }
-          />
+        <div className="relative space-y-4">
+          <div className="rounded-2xl bg-[#0B0912]/70 border border-[rgba(168,85,247,0.2)] p-4">
+            <LocationAutocomplete
+              id="from-location"
+              label="From"
+              value={fromLoc}
+              onChangeLocation={setFromLoc}
+              placeholder="Search area, bus stop, or station (e.g., Salkia)"
+              icon={MapPin}
+              iconColorClass="text-[#C084FC]"
+              rightAction={
+                <button
+                  type="button"
+                  onClick={() => setShowGeoExplain(true)}
+                  disabled={geoLoading}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C084FC] hover:underline min-h-[36px] disabled:opacity-60 cursor-pointer"
+                >
+                  {geoLoading ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" />
+                  )}
+                  <span>{geoLoading ? 'Locating...' : 'Use my current location'}</span>
+                </button>
+              }
+            />
+          </div>
 
           {showGeoExplain && (
             <div
               role="region"
               aria-label="Location permission explanation"
-              className="rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 p-3.5 space-y-2.5 text-xs"
+              className="rounded-2xl bg-[#1A1527] border border-[rgba(192,132,252,0.42)] p-4 space-y-3 text-xs"
             >
-              <div className="flex items-start gap-2 text-slate-800 dark:text-slate-100">
+              <div className="flex items-start gap-2.5 text-[#F5F0FF]">
                 <ShieldCheck
-                  className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5"
+                  className="w-4 h-4 text-[#C084FC] shrink-0 mt-0.5"
                   aria-hidden="true"
                 />
                 <p>
-                  <strong>Why we ask for your location:</strong> CommuteBuddy checks your position
+                  <strong>Why we ask for your location:</strong> {BRAND.name} checks your position
                   once to fill your starting stop and find nearby buses. Your coordinates are never
                   saved on our servers.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleConfirmCurrentLocation}
-                  className="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold"
-                >
+                <Button size="sm" onClick={handleConfirmCurrentLocation}>
                   Allow &amp; Detect Location
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowGeoExplain(false)}
-                  className="min-h-[36px] px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200"
-                >
+                </Button>
+                <Button variant="secondary" size="sm" onClick={() => setShowGeoExplain(false)}>
                   Cancel
-                </button>
+                </Button>
               </div>
             </div>
           )}
 
-          {geoNotice && (
-            <p className="text-xs text-emerald-600 dark:text-emerald-400">{geoNotice}</p>
-          )}
+          {geoNotice && <p className="text-xs font-medium text-[#C084FC] px-1">{geoNotice}</p>}
           {geoError && (
-            <p className="text-xs text-orange-600 dark:text-orange-400 flex items-center gap-1.5">
+            <p className="text-xs font-medium text-[#C084FC] flex items-center gap-1.5 px-1">
               <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>{geoError}</span>
             </p>
           )}
 
-          <div className="flex flex-wrap items-center justify-center gap-3">
+          {/* Corridor Connector & Action Bar */}
+          <div className="flex flex-wrap items-center justify-center gap-3 py-0.5">
             <button
               type="button"
               onClick={handleSwap}
               aria-label="Swap From and To locations"
-              className="min-h-[40px] px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 transition-colors"
+              className="min-h-[42px] px-4 py-2 rounded-xl border border-[rgba(168,85,247,0.3)] bg-[#1A1527] hover:bg-[#231C33] hover:border-[#C084FC]/60 text-xs font-semibold text-[#F5F0FF] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <ArrowUpDown className="w-3.5 h-3.5" aria-hidden="true" />
+              <ArrowUpDown className="w-3.5 h-3.5 text-[#C084FC]" aria-hidden="true" />
               <span>Swap locations</span>
             </button>
 
             <button
               type="button"
               onClick={() => setShowMapPicker((prev) => !prev)}
-              className="min-h-[40px] px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-medium text-blue-600 dark:text-blue-400 inline-flex items-center gap-1.5 transition-colors"
+              className="min-h-[42px] px-4 py-2 rounded-xl border border-[rgba(168,85,247,0.3)] bg-[#1A1527] hover:bg-[#231C33] hover:border-[#C084FC]/60 text-xs font-semibold text-[#C084FC] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Map className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{showMapPicker ? 'Hide map picker' : 'Pick on map'}</span>
             </button>
           </div>
 
-          <LocationAutocomplete
-            id="to-location"
-            label="To"
-            value={toLoc}
-            onChangeLocation={setToLoc}
-            placeholder="Search destination (e.g., Esplanade, Salt Lake, Park Street)"
-            icon={Navigation2}
-            iconColorClass="text-emerald-600 dark:text-emerald-400"
-          />
+          <div className="rounded-2xl bg-[#0B0912]/70 border border-[rgba(168,85,247,0.2)] p-4">
+            <LocationAutocomplete
+              id="to-location"
+              label="To"
+              value={toLoc}
+              onChangeLocation={setToLoc}
+              placeholder="Search destination (e.g., Esplanade, Salt Lake, Park Street)"
+              icon={Navigation2}
+              iconColorClass="text-[#A855F7]"
+            />
+          </div>
         </div>
 
         {/* Interactive Map Picker */}
         {showMapPicker && (
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
+          <div className="pt-4 border-t border-[rgba(168,85,247,0.18)] space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
+              <p className="text-xs font-medium text-[#F5F0FF]/75">
                 Tap anywhere on the map to set your{' '}
-                <strong className="text-slate-900 dark:text-white">
-                  {mapTarget === 'from' ? 'From' : 'To'}
-                </strong>{' '}
+                <strong className="text-[#F5F0FF]">{mapTarget === 'from' ? 'From' : 'To'}</strong>{' '}
                 location:
               </p>
-              <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800">
+              <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#0B0912] border border-[rgba(168,85,247,0.22)]">
                 <button
                   type="button"
                   onClick={() => setMapTarget('from')}
-                  className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+                  className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                     mapTarget === 'from'
-                      ? 'bg-blue-600 text-white'
-                      : 'text-slate-600 dark:text-slate-300'
+                      ? 'bg-[#A855F7] text-[#0B0912]'
+                      : 'text-[#F5F0FF]/75 hover:text-[#F5F0FF]'
                   }`}
                 >
                   Set From
@@ -352,10 +347,10 @@ export default function JourneyInputPage() {
                 <button
                   type="button"
                   onClick={() => setMapTarget('to')}
-                  className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+                  className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                     mapTarget === 'to'
-                      ? 'bg-emerald-600 text-white'
-                      : 'text-slate-600 dark:text-slate-300'
+                      ? 'bg-[#C084FC] text-[#0B0912]'
+                      : 'text-[#F5F0FF]/75 hover:text-[#F5F0FF]'
                   }`}
                 >
                   Set To
@@ -375,27 +370,27 @@ export default function JourneyInputPage() {
         )}
 
         {/* Depart now / Leave at / Arrive by selector */}
-        <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
+        <div className="pt-4 border-t border-[rgba(168,85,247,0.18)] space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-700 dark:text-slate-200">
-              <Clock className="w-4 h-4 text-slate-500" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#F5F0FF]">
+              <Clock className="w-4 h-4 text-[#C084FC]" aria-hidden="true" />
               <span>Travel Time</span>
             </span>
 
             <div
               role="group"
               aria-label="Travel time preference"
-              className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800"
+              className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#0B0912] border border-[rgba(168,85,247,0.22)]"
             >
               {timeModes.map((mode) => (
                 <button
                   key={mode}
                   type="button"
                   onClick={() => setTimeMode(mode)}
-                  className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+                  className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer ${
                     timeMode === mode
-                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-gradient-to-br from-[#A855F7] to-[#C084FC] text-[#0B0912] shadow-sm'
+                      : 'text-[#F5F0FF]/70 hover:text-[#F5F0FF]'
                   }`}
                 >
                   {mode}
@@ -408,7 +403,7 @@ export default function JourneyInputPage() {
             <div className="flex items-center gap-3">
               <label
                 htmlFor="journey-time-input"
-                className="text-xs font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap"
+                className="text-xs font-medium text-[#F5F0FF]/75 whitespace-nowrap"
               >
                 {timeMode === 'Leave at' ? 'Departure time:' : 'Target arrival time:'}
               </label>
@@ -417,56 +412,57 @@ export default function JourneyInputPage() {
                 type="time"
                 value={selectedTime}
                 onChange={(e) => setSelectedTime(e.target.value)}
-                className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-mono-tabular text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="min-h-[42px] px-3 py-1.5 rounded-xl border border-[rgba(168,85,247,0.28)] bg-[#0B0912] text-sm font-mono-tabular text-[#F5F0FF] focus:outline-none focus:ring-2 focus:ring-[#A855F7]"
               />
             </div>
           )}
         </div>
 
         {formError && (
-          <p className="text-xs font-medium text-red-600 dark:text-red-400">{formError}</p>
+          <p role="alert" className="text-xs font-semibold text-[#C084FC]">
+            {formError}
+          </p>
         )}
 
-        <button
+        <Button
           type="submit"
-          className="w-full min-h-[48px] px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm sm:text-base inline-flex items-center justify-center gap-2 transition-colors"
+          size="lg"
+          fullWidth
+          rightIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}
         >
-          <span>Find Routes</span>
-          <ArrowRight className="w-4 h-4" aria-hidden="true" />
-        </button>
-      </form>
+          Find Routes
+        </Button>
+      </GlassPanel>
 
       {/* Recent Searches */}
       <section aria-labelledby="recent-searches-heading">
         <h3
           id="recent-searches-heading"
-          className="font-display text-base font-bold text-slate-900 dark:text-white mb-3"
+          className="font-display text-base font-bold text-[#F5F0FF] mb-3"
         >
           Recent Searches
         </h3>
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
+        <Card padding="p-0" className="divide-y divide-[rgba(168,85,247,0.14)] overflow-hidden">
           {recentSearches.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => handleSelectRecent(item)}
-              className="w-full text-left px-5 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors flex items-center justify-between gap-4 min-h-[56px]"
+              className="w-full text-left px-5 py-4 hover:bg-[#1A1527] transition-colors flex items-center justify-between gap-4 min-h-[56px] cursor-pointer"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <Clock className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
+                <Clock className="w-4 h-4 text-[#C084FC] shrink-0" aria-hidden="true" />
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                  <p className="text-sm font-semibold text-[#F5F0FF] truncate">
                     {item.from} → {item.to}
                   </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{item.label}</p>
+                  <p className="text-xs text-[#F5F0FF]/60">{item.label}</p>
                 </div>
               </div>
-              <span className="text-xs font-medium text-blue-600 dark:text-blue-400 whitespace-nowrap">
-                Fill
-              </span>
+              <span className="text-xs font-semibold text-[#C084FC] whitespace-nowrap">Fill</span>
             </button>
           ))}
-        </div>
+        </Card>
       </section>
     </div>
   );

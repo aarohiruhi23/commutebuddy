@@ -16,6 +16,8 @@ import {
   User,
 } from 'lucide-react';
 import PWAInstallButton from '../components/PWAInstallButton';
+import { Badge, Button, Card, Input, Modal, Select, Switch } from '../components/ui';
+import { BRAND } from '../config/brand';
 import { useApp } from '../context/AppContext';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 import { deleteAccountViaEdge, exportUserDataBundle } from '../services/accountService';
@@ -184,7 +186,7 @@ export default function ProfilePage() {
       } else {
         bundle = {
           exportedAt: new Date().toISOString(),
-          app: 'CommuteBuddy (Demo mode)',
+          app: `${BRAND.name} (Demo mode)`,
           account: {
             id: user.id,
             name: user.name,
@@ -254,14 +256,18 @@ export default function ProfilePage() {
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       {/* User Overview Header */}
-      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <Card
+        as="section"
+        variant="elevated"
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      >
         <div className="flex items-center gap-4">
           <div className="relative shrink-0">
             <img
               src={user.avatarUrl}
               alt={user.name}
               referrerPolicy="no-referrer"
-              className="w-16 h-16 rounded-2xl object-cover border border-slate-200 dark:border-slate-700"
+              className="w-16 h-16 rounded-2xl object-cover border border-[rgba(192,132,252,0.45)] shadow-[0_0_24px_-8px_rgba(168,85,247,0.55)]"
             />
             {!isDemoMode && (
               <>
@@ -278,7 +284,7 @@ export default function ProfilePage() {
                   disabled={avatarBusy}
                   onClick={() => avatarInputRef.current?.click()}
                   title="Upload profile photo (max 2 MB)"
-                  className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center shadow-sm border-2 border-white dark:border-slate-900 disabled:opacity-60"
+                  className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-gradient-to-br from-[#A855F7] to-[#C084FC] text-[#0B0912] flex items-center justify-center shadow-sm border-2 border-[#120F1C] disabled:opacity-60 cursor-pointer"
                 >
                   {avatarBusy ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -290,209 +296,160 @@ export default function ProfilePage() {
             )}
           </div>
           <div>
-            <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
-              {user.name}
-            </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-300">{user.email}</p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-display text-xl font-bold text-[#F5F0FF]">{user.name}</h2>
+              {isDemoMode && <Badge variant="muted">Demo profile</Badge>}
+            </div>
+            <p className="text-sm text-[#F5F0FF]/75">{user.email}</p>
+            <p className="text-xs text-[#C084FC] mt-0.5">
               {user.commuterLabel} · {user.homeArea}
             </p>
             {avatarError && (
-              <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
+              <p role="alert" className="mt-1 text-xs font-medium text-[#C084FC]">
                 {avatarError}
               </p>
             )}
           </div>
         </div>
 
-        <button
+        <Button
           type="button"
+          variant="danger"
           onClick={handleLogout}
-          className="min-h-[44px] px-4 py-2 rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-950/60 text-red-700 dark:text-red-300 text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors self-start sm:self-auto"
+          leftIcon={<LogOut className="w-4 h-4" aria-hidden="true" />}
+          className="self-start sm:self-auto"
         >
-          <LogOut className="w-4 h-4" aria-hidden="true" />
-          <span>Log Out</span>
-        </button>
-      </section>
+          Log Out
+        </Button>
+      </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Edit Profile Form */}
-        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6">
+        <Card as="section">
           <div className="flex items-center gap-2 mb-4">
-            <User className="w-4 h-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
-            <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
-              Profile Details
-            </h3>
+            <User className="w-4 h-4 text-[#C084FC]" aria-hidden="true" />
+            <h3 className="font-display text-base font-bold text-[#F5F0FF]">Profile Details</h3>
           </div>
 
           <form onSubmit={handleProfileSave} className="space-y-4">
-            <div>
-              <label
-                htmlFor="profile-name"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1"
-              >
-                Full Name
-              </label>
-              <input
-                id="profile-name"
-                type="text"
-                maxLength={100}
-                value={profileForm.name}
-                onChange={(e) => setProfileForm((p) => ({ ...p, name: e.target.value }))}
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600"
-              />
-            </div>
+            <Input
+              id="profile-name"
+              label="Full Name"
+              type="text"
+              maxLength={100}
+              value={profileForm.name}
+              onChange={(e) => setProfileForm((p) => ({ ...p, name: e.target.value }))}
+            />
 
-            <div>
-              <label
-                htmlFor="profile-home-area"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1"
-              >
-                Home Area
-              </label>
-              <input
-                id="profile-home-area"
-                type="text"
-                maxLength={100}
-                value={profileForm.homeArea}
-                onChange={(e) => setProfileForm((p) => ({ ...p, homeArea: e.target.value }))}
-                placeholder="e.g., Salkia, Howrah"
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600"
-              />
-            </div>
+            <Input
+              id="profile-home-area"
+              label="Home Area"
+              type="text"
+              maxLength={100}
+              value={profileForm.homeArea}
+              onChange={(e) => setProfileForm((p) => ({ ...p, homeArea: e.target.value }))}
+              placeholder="e.g., Salkia, Howrah"
+            />
 
-            <div>
-              <label
-                htmlFor="profile-email"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1"
-              >
-                Email Address
-              </label>
-              <input
-                id="profile-email"
-                type="email"
-                disabled={!isDemoMode}
-                value={profileForm.email}
-                onChange={(e) => setProfileForm((p) => ({ ...p, email: e.target.value }))}
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-white disabled:opacity-65 focus:outline-none focus:ring-2 focus:ring-blue-600"
-              />
-            </div>
+            <Input
+              id="profile-email"
+              label="Email Address"
+              type="email"
+              disabled={!isDemoMode}
+              value={profileForm.email}
+              onChange={(e) => setProfileForm((p) => ({ ...p, email: e.target.value }))}
+              inputClassName="disabled:opacity-65"
+            />
 
             {profileError && (
-              <p className="text-xs font-medium text-red-600 dark:text-red-400">{profileError}</p>
+              <p
+                role="alert"
+                className="rounded-xl border border-[#C084FC]/60 bg-[#231C33] px-3 py-2 text-xs font-medium text-[#F5F0FF]"
+              >
+                {profileError}
+              </p>
             )}
             {profileMessage && (
-              <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+              <p className="text-xs font-medium text-[#C084FC] flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{profileMessage}</span>
               </p>
             )}
 
-            <button
-              type="submit"
-              disabled={profileSaving}
-              className="min-h-[44px] px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors"
-            >
-              {profileSaving && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-              <span>{profileSaving ? 'Saving...' : 'Save Profile'}</span>
-            </button>
+            <Button type="submit" variant="primary" loading={profileSaving}>
+              {profileSaving ? 'Saving...' : 'Save Profile'}
+            </Button>
           </form>
-        </section>
+        </Card>
 
         {/* Change Password Form */}
-        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6">
+        <Card as="section">
           <div className="flex items-center gap-2 mb-4">
-            <Lock className="w-4 h-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
-            <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
-              Change Password
-            </h3>
+            <Lock className="w-4 h-4 text-[#C084FC]" aria-hidden="true" />
+            <h3 className="font-display text-base font-bold text-[#F5F0FF]">Change Password</h3>
           </div>
 
           <form onSubmit={handlePasswordSave} className="space-y-4">
-            <div>
-              <label
-                htmlFor="current-password"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1"
-              >
-                Current Password
-              </label>
-              <input
-                id="current-password"
-                type="password"
-                value={passwordForm.currentPassword}
-                onChange={(e) =>
-                  setPasswordForm((p) => ({ ...p, currentPassword: e.target.value }))
-                }
-                placeholder="Enter current password"
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600"
-              />
-            </div>
+            <Input
+              id="current-password"
+              label="Current Password"
+              type="password"
+              value={passwordForm.currentPassword}
+              onChange={(e) => setPasswordForm((p) => ({ ...p, currentPassword: e.target.value }))}
+              placeholder="Enter current password"
+            />
 
-            <div>
-              <label
-                htmlFor="new-password"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1"
-              >
-                New Password
-              </label>
-              <input
-                id="new-password"
-                type="password"
-                value={passwordForm.newPassword}
-                onChange={(e) => setPasswordForm((p) => ({ ...p, newPassword: e.target.value }))}
-                placeholder="Minimum 6 characters"
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600"
-              />
-            </div>
+            <Input
+              id="new-password"
+              label="New Password"
+              type="password"
+              value={passwordForm.newPassword}
+              onChange={(e) => setPasswordForm((p) => ({ ...p, newPassword: e.target.value }))}
+              placeholder="Minimum 6 characters"
+            />
 
-            <div>
-              <label
-                htmlFor="confirm-new-password"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1"
-              >
-                Confirm New Password
-              </label>
-              <input
-                id="confirm-new-password"
-                type="password"
-                value={passwordForm.confirmPassword}
-                onChange={(e) =>
-                  setPasswordForm((p) => ({ ...p, confirmPassword: e.target.value }))
-                }
-                placeholder="Re-enter new password"
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600"
-              />
-            </div>
+            <Input
+              id="confirm-new-password"
+              label="Confirm New Password"
+              type="password"
+              value={passwordForm.confirmPassword}
+              onChange={(e) => setPasswordForm((p) => ({ ...p, confirmPassword: e.target.value }))}
+              placeholder="Re-enter new password"
+            />
 
             {passwordError && (
-              <p className="text-xs font-medium text-red-600 dark:text-red-400">{passwordError}</p>
+              <p
+                role="alert"
+                className="rounded-xl border border-[#C084FC]/60 bg-[#231C33] px-3 py-2 text-xs font-medium text-[#F5F0FF]"
+              >
+                {passwordError}
+              </p>
             )}
             {passwordMessage && (
-              <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+              <p className="text-xs font-medium text-[#C084FC] flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{passwordMessage}</span>
               </p>
             )}
 
-            <button
-              type="submit"
-              disabled={passwordBusy}
-              className="min-h-[44px] px-5 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 dark:hover:bg-slate-600 disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors"
-            >
-              {passwordBusy && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-              <span>{passwordBusy ? 'Updating...' : 'Update Password'}</span>
-            </button>
+            <Button type="submit" variant="secondary" loading={passwordBusy}>
+              {passwordBusy ? 'Updating...' : 'Update Password'}
+            </Button>
           </form>
-        </section>
+        </Card>
       </div>
 
       {/* Preferences Section */}
-      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl divide-y divide-slate-100 dark:divide-slate-800">
+      <Card
+        as="section"
+        padding="p-0"
+        className="divide-y divide-[rgba(168,85,247,0.14)] overflow-hidden"
+      >
         <div className="p-5 sm:p-6">
-          <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
+          <h3 className="font-display text-base font-bold text-[#F5F0FF]">
             Commute &amp; App Preferences
           </h3>
-          <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-0.5 text-sm text-[#F5F0FF]/65">
             Customize notifications, preferred transit modes, language, and display theme.
           </p>
         </div>
@@ -500,10 +457,10 @@ export default function ProfilePage() {
         {/* Notification Permission & App Install */}
         <div className="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-semibold text-slate-900 dark:text-white">
+            <p className="text-sm font-semibold text-[#F5F0FF]">
               Push Notifications &amp; App Install
             </p>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-xs sm:text-sm text-[#F5F0FF]/65 mt-0.5">
               Manage Web Push arrival alerts, scheduled trips, and quiet hours.
             </p>
           </div>
@@ -511,7 +468,7 @@ export default function ProfilePage() {
             <PWAInstallButton variant="compact" />
             <Link
               to="/notifications"
-              className="min-h-[40px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors"
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-br from-[#A855F7] to-[#C084FC] text-[#0B0912] text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 hover:brightness-110 transition-all"
             >
               <Bell className="w-4 h-4" aria-hidden="true" />
               <span>Manage Alerts</span>
@@ -522,10 +479,8 @@ export default function ProfilePage() {
         {/* Preferred Transport Modes */}
         <div className="p-5 sm:p-6 space-y-3">
           <div>
-            <p className="text-sm font-semibold text-slate-900 dark:text-white">
-              Preferred Transport Modes
-            </p>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-sm font-semibold text-[#F5F0FF]">Preferred Transport Modes</p>
+            <p className="text-xs sm:text-sm text-[#F5F0FF]/65 mt-0.5">
               Prioritize these modes when searching for routes.
             </p>
           </div>
@@ -538,10 +493,10 @@ export default function ProfilePage() {
                   type="button"
                   onClick={() => toggleTransportMode(mode)}
                   aria-pressed={active}
-                  className={`min-h-[40px] px-4 py-2 rounded-xl text-sm font-medium border transition-colors ${
+                  className={`min-h-[40px] px-4 py-2 rounded-xl text-sm font-semibold border transition-all cursor-pointer ${
                     active
-                      ? 'bg-blue-600 border-blue-600 text-white'
-                      : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                      ? 'bg-gradient-to-br from-[#A855F7] to-[#C084FC] border-[#C084FC] text-[#0B0912] font-bold'
+                      : 'bg-[#1A1527] border-[rgba(168,85,247,0.24)] text-[#F5F0FF]/80 hover:border-[#C084FC]/60'
                   }`}
                 >
                   {mode}
@@ -552,208 +507,169 @@ export default function ProfilePage() {
         </div>
 
         {/* Language & Dark Mode */}
-        <div className="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <div className="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-6 items-end">
           <div>
             <label
               htmlFor="language-select"
-              className="flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white mb-2"
+              className="flex items-center gap-1.5 text-sm font-semibold text-[#F5F0FF] mb-2"
             >
-              <Globe className="w-4 h-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+              <Globe className="w-4 h-4 text-[#C084FC]" aria-hidden="true" />
               <span>Language</span>
             </label>
-            <select
+            <Select
               id="language-select"
               value={preferences.language}
               onChange={(e) => updatePreferences({ language: e.target.value })}
-              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600"
             >
               <option value="English">English</option>
               <option value="Bengali">Bengali (বাংলা)</option>
               <option value="Hindi">Hindi (हिन्दी)</option>
-            </select>
+            </Select>
           </div>
 
-          <div className="flex items-center justify-between gap-4 sm:pt-6">
+          <div className="flex items-center justify-between gap-4 py-1">
             <div className="flex items-center gap-2.5">
               {preferences.darkMode ? (
-                <Moon className="w-4 h-4 text-blue-400" aria-hidden="true" />
+                <Moon className="w-4 h-4 text-[#C084FC]" aria-hidden="true" />
               ) : (
-                <Sun className="w-4 h-4 text-amber-500" aria-hidden="true" />
+                <Sun className="w-4 h-4 text-[#C084FC]" aria-hidden="true" />
               )}
               <div>
-                <p className="text-sm font-semibold text-slate-900 dark:text-white">Dark Mode</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {preferences.darkMode ? 'Dark theme active' : 'Light theme active'}
+                <p className="text-sm font-semibold text-[#F5F0FF]">Dark Mode</p>
+                <p className="text-xs text-[#F5F0FF]/65">
+                  {preferences.darkMode ? 'Dark theme active' : 'Purple-on-black night canvas'}
                 </p>
               </div>
             </div>
 
-            <button
-              type="button"
-              role="switch"
-              aria-checked={preferences.darkMode}
-              aria-label="Toggle dark mode"
-              onClick={() => updatePreferences({ darkMode: !preferences.darkMode })}
-              className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-                preferences.darkMode ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'
-              }`}
-            >
-              <span
-                aria-hidden="true"
-                className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-sm transition-transform ${
-                  preferences.darkMode ? 'translate-x-5' : 'translate-x-0'
-                }`}
-              />
-            </button>
+            <Switch
+              checked={preferences.darkMode}
+              onChange={() => updatePreferences({ darkMode: !preferences.darkMode })}
+              ariaLabel="Toggle dark mode"
+            />
           </div>
         </div>
-      </section>
+      </Card>
 
       {/* Account Data Export & Permanent Deletion */}
-      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl divide-y divide-slate-100 dark:divide-slate-800">
+      <Card
+        as="section"
+        padding="p-0"
+        className="divide-y divide-[rgba(168,85,247,0.14)] overflow-hidden"
+      >
         <div className="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-semibold text-slate-900 dark:text-white">
-              Export Your CommuteBuddy Data
-            </p>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-sm font-semibold text-[#F5F0FF]">Export Your {BRAND.name} Data</p>
+            <p className="text-xs sm:text-sm text-[#F5F0FF]/65 mt-0.5">
               Download a JSON copy of your profile, saved routes, scheduled alerts, and reports.
             </p>
             {exportError && (
-              <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
+              <p role="alert" className="mt-1 text-xs font-medium text-[#C084FC]">
                 {exportError}
               </p>
             )}
           </div>
-          <button
+          <Button
             type="button"
-            disabled={exportBusy}
+            variant="secondary"
+            loading={exportBusy}
             onClick={handleExportData}
-            className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 inline-flex items-center gap-2 transition-colors"
+            leftIcon={<Download className="w-4 h-4" aria-hidden="true" />}
           >
-            {exportBusy ? (
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Download className="w-4 h-4" aria-hidden="true" />
-            )}
-            <span>Export my data</span>
-          </button>
+            Export my data
+          </Button>
         </div>
 
-        <div className="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 bg-[#1A1527]/35">
           <div>
-            <p className="text-sm font-semibold text-red-700 dark:text-red-400">
-              Delete My Account
-            </p>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-sm font-semibold text-[#C084FC]">Delete My Account</p>
+            <p className="text-xs sm:text-sm text-[#F5F0FF]/65 mt-0.5">
               Permanently remove your account, saved routes, alerts, and uploaded files.
             </p>
           </div>
-          <button
+          <Button
             type="button"
+            variant="danger"
             onClick={() => {
               setDeleteError('');
               setDeleteConfirmText('');
               setDeletePassword('');
               setShowDeleteModal(true);
             }}
-            className="min-h-[42px] px-4 py-2 rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-950/60 text-red-700 dark:text-red-300 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+            leftIcon={<Trash2 className="w-4 h-4" aria-hidden="true" />}
           >
-            <Trash2 className="w-4 h-4" aria-hidden="true" />
-            <span>Delete my account</span>
-          </button>
+            Delete my account
+          </Button>
         </div>
-      </section>
+      </Card>
 
-      {showDeleteModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="delete-account-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
-        >
-          <form
-            onSubmit={handleDeleteAccount}
-            className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4 shadow-xl"
-          >
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-5 h-5" aria-hidden="true" />
-              </div>
-              <div>
-                <h3
-                  id="delete-account-title"
-                  className="font-display text-lg font-bold text-slate-900 dark:text-white"
-                >
-                  Delete your account permanently?
-                </h3>
-                <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                  This action cannot be undone. All your saved routes, push subscriptions, and
-                  profile data will be erased.
-                </p>
-              </div>
-            </div>
+      <Modal
+        isOpen={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        title="Delete your account permanently?"
+        subtitle="This action cannot be undone. All saved routes, push subscriptions, and profile data will be erased."
+        maxWidth="max-w-md"
+      >
+        <form onSubmit={handleDeleteAccount} className="space-y-4">
+          <div className="flex items-start gap-3 rounded-xl bg-[#231C33] border border-[#C084FC]/50 p-3.5">
+            <AlertTriangle className="w-5 h-5 text-[#C084FC] shrink-0 mt-0.5" aria-hidden="true" />
+            <p className="text-xs text-[#F5F0FF]/85 leading-relaxed">
+              This removes your account immediately from {BRAND.name}.
+            </p>
+          </div>
 
-            {!isDemoMode && (
-              <div>
-                <label
-                  htmlFor="delete-password"
-                  className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1"
-                >
-                  Current Password
-                </label>
-                <input
-                  id="delete-password"
-                  type="password"
-                  value={deletePassword}
-                  onChange={(e) => setDeletePassword(e.target.value)}
-                  placeholder="Enter your password"
-                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
-                />
-              </div>
-            )}
+          {!isDemoMode && (
+            <Input
+              id="delete-password"
+              label="Current Password"
+              type="password"
+              value={deletePassword}
+              onChange={(e) => setDeletePassword(e.target.value)}
+              placeholder="Enter your password"
+            />
+          )}
 
-            <div>
-              <label
-                htmlFor="delete-confirm-input"
-                className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1"
-              >
-                Type <strong>DELETE</strong> to confirm
-              </label>
-              <input
-                id="delete-confirm-input"
-                type="text"
-                value={deleteConfirmText}
-                onChange={(e) => setDeleteConfirmText(e.target.value)}
-                placeholder="DELETE"
-                className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-mono-tabular"
-              />
-            </div>
+          <div>
+            <label
+              htmlFor="delete-confirm-input"
+              className="block text-xs font-semibold text-[#F5F0FF]/85 mb-1.5"
+            >
+              Type <strong>DELETE</strong> to confirm
+            </label>
+            <Input
+              id="delete-confirm-input"
+              type="text"
+              value={deleteConfirmText}
+              onChange={(e) => setDeleteConfirmText(e.target.value)}
+              placeholder="DELETE"
+              inputClassName="font-mono-tabular"
+            />
+          </div>
 
-            {deleteError && (
-              <p className="text-xs font-medium text-red-600 dark:text-red-400">{deleteError}</p>
-            )}
+          {deleteError && (
+            <p
+              role="alert"
+              className="rounded-xl border border-[#C084FC]/60 bg-[#231C33] px-3 py-2 text-xs font-medium text-[#F5F0FF]"
+            >
+              {deleteError}
+            </p>
+          )}
 
-            <div className="flex items-center justify-end gap-2.5 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowDeleteModal(false)}
-                className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={deleteBusy}
-                className="min-h-[42px] px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5"
-              >
-                {deleteBusy && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-                <span>{deleteBusy ? 'Deleting...' : 'Permanently Delete'}</span>
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+          <div className="flex items-center justify-end gap-2.5 pt-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setShowDeleteModal(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" variant="danger" size="sm" loading={deleteBusy}>
+              {deleteBusy ? 'Deleting...' : 'Permanently Delete'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

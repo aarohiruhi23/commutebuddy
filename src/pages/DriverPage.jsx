@@ -15,6 +15,8 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { PublicNavbar } from '../components/Navbar';
+import { Badge, Button, Card, Input } from '../components/ui';
+import { BRAND } from '../config/brand';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 import { fetchUserProfile } from '../services/accountService';
 import { haversineDistanceM } from '../services/routingEngine';
@@ -299,7 +301,6 @@ export default function DriverPage() {
       return;
     }
 
-    // Mark bus active via secure RPC before starting GPS watch (admin falls back to RLS-allowed direct update)
     let { error: activeErr } = await supabase.rpc('set_bus_active_status', {
       p_bus_id: selectedBusId,
       p_is_active: true,
@@ -335,12 +336,10 @@ export default function DriverPage() {
         const now = Date.now();
         const elapsed = now - lastSentAtRef.current;
 
-        // Throttle: at most every 5 seconds
         if (lastSentAtRef.current > 0 && elapsed < MIN_SEND_INTERVAL_MS) {
           return;
         }
 
-        // Only send if position changed meaningfully (>=15m) or 15s elapsed
         const distMoved = lastSentCoordsRef.current
           ? haversineDistanceM(
               lastSentCoordsRef.current.lat,
@@ -427,7 +426,7 @@ export default function DriverPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#0B0912] text-[#F5F0FF] cb-ambient-glow">
       <PublicNavbar />
 
       <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
@@ -435,158 +434,130 @@ export default function DriverPage() {
           <div>
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline mb-2"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#C084FC] hover:text-[#F5F0FF] mb-2 transition-colors"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-              <span>Back to CommuteBuddy</span>
+              <span>Back to {BRAND.name}</span>
             </Link>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#F5F0FF] tracking-tight">
               Driver GPS Sharing
             </h1>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+            <p className="mt-1 text-sm text-[#F5F0FF]/70">
               Broadcast live bus coordinates to commuters tracking this route.
             </p>
           </div>
 
-          <span
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold border ${
-              isSupabaseConfigured
-                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'
-                : 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800'
-            }`}
+          <Badge
+            variant={isSupabaseConfigured ? 'solid' : 'muted'}
+            icon={<Radio className="w-3.5 h-3.5" aria-hidden="true" />}
           >
-            <Radio className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{isSupabaseConfigured ? 'Supabase Live' : 'Demo mode'}</span>
-          </span>
+            {isSupabaseConfigured ? 'Supabase Live' : 'Demo mode'}
+          </Badge>
         </div>
 
         {/* Background tracking warning */}
-        <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-2xl p-4 flex items-start gap-3">
-          <AlertTriangle
-            className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"
-            aria-hidden="true"
-          />
-          <div className="text-xs sm:text-sm text-amber-900 dark:text-amber-200 space-y-1">
+        <div className="bg-[#1A1527] border border-[#C084FC]/50 rounded-2xl p-4 flex items-start gap-3">
+          <AlertTriangle className="w-5 h-5 text-[#C084FC] shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="text-xs sm:text-sm text-[#F5F0FF] space-y-1">
             <p className="font-semibold">
               Browsers cannot reliably track location when the screen is off or the app is in the
               background.
             </p>
-            <p className="text-amber-800 dark:text-amber-300">
+            <p className="text-[#F5F0FF]/70">
               Keep this page open and visible on your device while sharing live bus telemetry.
             </p>
           </div>
         </div>
 
         {!isSupabaseConfigured ? (
-          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
-            <div className="flex items-center gap-2.5 text-orange-600 dark:text-orange-400">
+          <Card as="section" className="space-y-4">
+            <div className="flex items-center gap-2.5 text-[#C084FC]">
               <ShieldAlert className="w-5 h-5" aria-hidden="true" />
-              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+              <h2 className="font-display text-lg font-bold text-[#F5F0FF]">
                 Demo mode — Supabase not configured
               </h2>
             </div>
-            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            <p className="text-sm text-[#F5F0FF]/75 leading-relaxed">
               Driver GPS broadcasting requires a Supabase project. Add{' '}
-              <code className="font-mono-tabular text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
+              <code className="font-mono-tabular text-xs bg-[#231C33] border border-[rgba(168,85,247,0.28)] text-[#C084FC] px-1.5 py-0.5 rounded">
                 VITE_SUPABASE_URL
               </code>{' '}
               and{' '}
-              <code className="font-mono-tabular text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
+              <code className="font-mono-tabular text-xs bg-[#231C33] border border-[rgba(168,85,247,0.28)] text-[#C084FC] px-1.5 py-0.5 rounded">
                 VITE_SUPABASE_ANON_KEY
               </code>{' '}
               to your environment and run{' '}
-              <code className="font-mono-tabular text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
+              <code className="font-mono-tabular text-xs bg-[#231C33] border border-[rgba(168,85,247,0.28)] text-[#C084FC] px-1.5 py-0.5 rounded">
                 supabase/schema.sql
               </code>{' '}
               in the Supabase SQL Editor.
             </p>
-            <p className="text-sm text-slate-600 dark:text-slate-300">
+            <p className="text-sm text-[#F5F0FF]/75">
               Meanwhile, the passenger{' '}
-              <Link
-                to="/track"
-                className="font-semibold text-blue-600 dark:text-blue-400 hover:underline"
-              >
+              <Link to="/track" className="font-semibold text-[#C084FC] hover:underline">
                 Live Bus Tracking
               </Link>{' '}
               screen continues running smoothly in Demo mode.
             </p>
-          </section>
+          </Card>
         ) : authLoading ? (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 flex items-center justify-center gap-3 text-sm text-slate-600 dark:text-slate-300">
-            <Loader2 className="w-5 h-5 animate-spin text-blue-600" aria-hidden="true" />
+          <Card className="p-8 flex items-center justify-center gap-3 text-sm text-[#F5F0FF]/75">
+            <Loader2 className="w-5 h-5 animate-spin text-[#C084FC]" aria-hidden="true" />
             <span>Checking Supabase driver session...</span>
-          </div>
+          </Card>
         ) : !session ? (
           /* Supabase Driver Sign-In */
-          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 max-w-md mx-auto w-full">
-            <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
-              Driver Sign In
-            </h2>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+          <Card as="section" variant="elevated" className="p-6 sm:p-8 max-w-md mx-auto w-full">
+            <h2 className="font-display text-xl font-bold text-[#F5F0FF]">Driver Sign In</h2>
+            <p className="mt-1 text-sm text-[#F5F0FF]/70">
               Sign in with your Supabase driver account to access your assigned buses.
             </p>
 
             <form onSubmit={handleDriverSignIn} className="mt-5 space-y-4">
-              <div>
-                <label
-                  htmlFor="driver-email"
-                  className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1"
-                >
-                  Driver Email
-                </label>
-                <input
-                  id="driver-email"
-                  type="email"
-                  value={loginForm.email}
-                  onChange={(e) => setLoginForm((p) => ({ ...p, email: e.target.value }))}
-                  placeholder="driver@example.com"
-                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600"
-                />
-              </div>
+              <Input
+                id="driver-email"
+                label="Driver Email"
+                type="email"
+                value={loginForm.email}
+                onChange={(e) => setLoginForm((p) => ({ ...p, email: e.target.value }))}
+                placeholder="driver@example.com"
+              />
 
-              <div>
-                <label
-                  htmlFor="driver-password"
-                  className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1"
-                >
-                  Password
-                </label>
-                <input
-                  id="driver-password"
-                  type="password"
-                  value={loginForm.password}
-                  onChange={(e) => setLoginForm((p) => ({ ...p, password: e.target.value }))}
-                  placeholder="Enter password"
-                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600"
-                />
-              </div>
+              <Input
+                id="driver-password"
+                label="Password"
+                type="password"
+                value={loginForm.password}
+                onChange={(e) => setLoginForm((p) => ({ ...p, password: e.target.value }))}
+                placeholder="Enter password"
+              />
 
               {authError && (
-                <p className="text-xs font-medium text-red-600 dark:text-red-400">{authError}</p>
+                <p
+                  role="alert"
+                  className="rounded-xl border border-[#C084FC]/60 bg-[#231C33] px-3 py-2 text-xs font-medium text-[#F5F0FF]"
+                >
+                  {authError}
+                </p>
               )}
 
-              <button
-                type="submit"
-                disabled={signingIn}
-                className="w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors"
-              >
-                {signingIn && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-                <span>{signingIn ? 'Signing in...' : 'Sign In as Driver'}</span>
-              </button>
+              <Button type="submit" variant="primary" fullWidth loading={signingIn}>
+                {signingIn ? 'Signing in...' : 'Sign In as Driver'}
+              </Button>
             </form>
-          </section>
+          </Card>
         ) : driverRole && driverRole !== 'driver' && driverRole !== 'admin' ? (
-          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
-            <div className="flex items-center gap-2.5 text-orange-600 dark:text-orange-400">
+          <Card as="section" className="space-y-4 border-2 border-[#C084FC]">
+            <div className="flex items-center gap-2.5 text-[#C084FC]">
               <ShieldAlert className="w-5 h-5" aria-hidden="true" />
-              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+              <h2 className="font-display text-lg font-bold text-[#F5F0FF]">
                 Driver or Admin Role Required
               </h2>
             </div>
-            <p className="text-sm text-slate-600 dark:text-slate-300">
+            <p className="text-sm text-[#F5F0FF]/75">
               Your account ({session.user.email}) currently has the <strong>{driverRole}</strong>{' '}
               role. An administrator must assign the{' '}
-              <code className="font-mono-tabular text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
+              <code className="font-mono-tabular text-xs bg-[#231C33] border border-[rgba(168,85,247,0.28)] px-1.5 py-0.5 rounded text-[#C084FC]">
                 driver
               </code>{' '}
               role to your profile before you can broadcast live bus GPS coordinates.
@@ -594,66 +565,73 @@ export default function DriverPage() {
             <div className="flex flex-wrap items-center gap-3">
               <Link
                 to="/dashboard"
-                className="min-h-[40px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center"
+                className="min-h-[40px] px-4 py-2 rounded-xl bg-gradient-to-br from-[#A855F7] to-[#C084FC] text-[#0B0912] text-xs sm:text-sm font-bold inline-flex items-center"
               >
                 Back to Dashboard
               </Link>
-              <button
+              <Button
                 type="button"
+                size="sm"
+                variant="secondary"
                 onClick={handleDriverSignOut}
-                className="min-h-[40px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5"
+                leftIcon={<LogOut className="w-3.5 h-3.5" aria-hidden="true" />}
               >
-                <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Sign Out</span>
-              </button>
+                Sign Out
+              </Button>
             </div>
-          </section>
+          </Card>
         ) : (
           /* Authenticated Driver Sharing Console */
           <section className="space-y-5">
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+            <Card className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-[#C084FC] font-medium">
                   Signed in ({driverRole || 'driver'})
                 </p>
-                <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                  {session.user.email}
-                </p>
+                <p className="text-sm font-semibold text-[#F5F0FF]">{session.user.email}</p>
               </div>
-              <button
+              <Button
                 type="button"
+                size="sm"
+                variant="secondary"
                 onClick={handleDriverSignOut}
-                className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 transition-colors"
+                leftIcon={<LogOut className="w-3.5 h-3.5" aria-hidden="true" />}
               >
-                <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Sign Out</span>
-              </button>
-            </div>
+                Sign Out
+              </Button>
+            </Card>
 
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5">
+            <Card variant="elevated" className="space-y-5">
               {/* Assigned Bus Selector */}
               <div>
                 <label
                   htmlFor="driver-bus-select"
-                  className="block text-sm font-semibold text-slate-700 dark:text-slate-200 mb-1.5"
+                  className="block text-sm font-semibold text-[#F5F0FF] mb-1.5"
                 >
                   Assigned Bus
                 </label>
                 {busesLoading ? (
-                  <p className="text-sm text-slate-500">Loading assigned buses...</p>
+                  <p className="text-sm text-[#F5F0FF]/65">Loading assigned buses...</p>
                 ) : busLoadError ? (
-                  <p className="text-sm text-red-600 dark:text-red-400">{busLoadError}</p>
+                  <p role="alert" className="text-sm text-[#C084FC]">
+                    {busLoadError}
+                  </p>
                 ) : buses.length === 0 ? (
-                  <div className="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4 text-sm text-slate-600 dark:text-slate-300">
+                  <div className="rounded-xl bg-[#0B0912]/70 border border-[rgba(168,85,247,0.22)] p-4 text-sm text-[#F5F0FF]/75">
                     No buses are currently assigned to your user ID (
-                    <code className="font-mono-tabular text-xs">{session.user.id}</code>). Assign
-                    this ID to <code className="font-mono-tabular text-xs">buses.driver_id</code> in
-                    the Supabase dashboard.
+                    <code className="font-mono-tabular text-xs text-[#C084FC]">
+                      {session.user.id}
+                    </code>
+                    ). Assign this ID to{' '}
+                    <code className="font-mono-tabular text-xs text-[#C084FC]">
+                      buses.driver_id
+                    </code>{' '}
+                    in the Supabase dashboard.
                   </div>
                 ) : (
                   <div className="relative">
                     <Bus
-                      className="w-4 h-4 text-blue-600 dark:text-blue-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                      className="w-4 h-4 text-[#C084FC] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                       aria-hidden="true"
                     />
                     <select
@@ -661,7 +639,7 @@ export default function DriverPage() {
                       value={selectedBusId}
                       disabled={isSharing}
                       onChange={(e) => setSelectedBusId(e.target.value)}
-                      className="w-full min-h-[46px] pl-10 pr-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-medium text-slate-900 dark:text-white disabled:opacity-60"
+                      className="w-full min-h-[46px] pl-10 pr-4 py-2 rounded-xl border border-[rgba(168,85,247,0.28)] bg-[#0B0912] text-sm font-medium text-[#F5F0FF] disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-[#A855F7]/70"
                     >
                       {buses.map((bus) => (
                         <option key={bus.id} value={bus.id}>
@@ -675,7 +653,7 @@ export default function DriverPage() {
 
               {/* Safety & Live GPS Consent Gate */}
               {!isSharing && (
-                <label className="flex items-start gap-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3.5 text-xs text-slate-700 dark:text-slate-200 cursor-pointer">
+                <label className="flex items-start gap-3 rounded-xl bg-[#0B0912]/70 border border-[rgba(168,85,247,0.24)] p-3.5 text-xs text-[#F5F0FF]/80 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={safetyConsent}
@@ -683,7 +661,7 @@ export default function DriverPage() {
                       setSafetyConsent(e.target.checked);
                       if (e.target.checked) setGpsError('');
                     }}
-                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+                    className="mt-0.5 h-4 w-4 rounded border-[rgba(168,85,247,0.45)] accent-[#A855F7]"
                   />
                   <span>
                     I confirm the phone is safely mounted and I will not touch it while driving. I
@@ -693,15 +671,15 @@ export default function DriverPage() {
                 </label>
               )}
 
-              {/* Big Start / Stop Button */}
+              {/* Big One-Handed Centered Start / Stop Button */}
               <button
                 type="button"
                 disabled={!selectedBusId || (!isSharing && !safetyConsent)}
                 onClick={isSharing ? stopSharing : startSharing}
-                className={`w-full min-h-[56px] px-6 py-3.5 rounded-2xl font-display font-bold text-base inline-flex items-center justify-center gap-2.5 transition-colors disabled:opacity-50 ${
+                className={`w-full min-h-[58px] px-6 py-4 rounded-2xl font-display font-bold text-base inline-flex items-center justify-center gap-2.5 transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                   isSharing
-                    ? 'bg-orange-600 hover:bg-orange-700 text-white'
-                    : 'bg-blue-600 hover:bg-blue-700 text-white'
+                    ? 'bg-[#231C33] border-2 border-[#C084FC] text-[#F5F0FF] shadow-[0_0_28px_-4px_rgba(168,85,247,0.65)] hover:bg-[#A855F7]/20'
+                    : 'bg-gradient-to-br from-[#A855F7] to-[#C084FC] text-[#0B0912] shadow-[0_12px_32px_-8px_rgba(168,85,247,0.65)] hover:brightness-110'
                 }`}
               >
                 {isSharing ? (
@@ -718,10 +696,10 @@ export default function DriverPage() {
               </button>
 
               {wakeLockNote && (
-                <p className="text-xs text-center text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1.5">
+                <p className="text-xs text-center text-[#F5F0FF]/75 flex items-center justify-center gap-1.5">
                   {wakeLockActive && (
                     <CheckCircle2
-                      className="w-3.5 h-3.5 text-emerald-600 shrink-0"
+                      className="w-3.5 h-3.5 text-[#C084FC] shrink-0"
                       aria-hidden="true"
                     />
                   )}
@@ -730,54 +708,57 @@ export default function DriverPage() {
               )}
 
               {gpsError && (
-                <div className="rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 p-3.5 text-xs sm:text-sm text-red-700 dark:text-red-300">
+                <div
+                  role="alert"
+                  className="rounded-xl bg-[#231C33] border-2 border-[#C084FC] p-3.5 text-xs sm:text-sm text-[#F5F0FF]"
+                >
                   {gpsError}
                 </div>
               )}
 
               {/* Telemetry Readout Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-                <div className="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3.5">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Coordinates</p>
-                  <p className="mt-1 font-mono-tabular text-xs font-semibold text-slate-900 dark:text-white">
+                <div className="rounded-xl bg-[#0B0912]/70 border border-[rgba(168,85,247,0.2)] p-3.5">
+                  <p className="text-xs text-[#F5F0FF]/60">Coordinates</p>
+                  <p className="mt-1 font-mono-tabular text-xs font-semibold text-[#F5F0FF]">
                     {coords ? `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}` : '—'}
                   </p>
                 </div>
 
-                <div className="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3.5">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">GPS Accuracy</p>
-                  <p className="mt-1 font-mono-tabular text-sm font-semibold text-slate-900 dark:text-white">
+                <div className="rounded-xl bg-[#0B0912]/70 border border-[rgba(168,85,247,0.2)] p-3.5">
+                  <p className="text-xs text-[#F5F0FF]/60">GPS Accuracy</p>
+                  <p className="mt-1 font-mono-tabular text-sm font-semibold text-[#F5F0FF]">
                     {accuracy != null ? `±${accuracy} m` : '—'}
                   </p>
                 </div>
 
-                <div className="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3.5">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Last Sent</p>
-                  <p className="mt-1 font-mono-tabular text-sm font-semibold text-slate-900 dark:text-white">
+                <div className="rounded-xl bg-[#0B0912]/70 border border-[rgba(168,85,247,0.2)] p-3.5">
+                  <p className="text-xs text-[#F5F0FF]/60">Last Sent</p>
+                  <p className="mt-1 font-mono-tabular text-sm font-semibold text-[#F5F0FF]">
                     {lastSentTime}
                   </p>
                 </div>
 
-                <div className="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3.5">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Updates Sent</p>
-                  <p className="mt-1 font-mono-tabular text-sm font-semibold text-slate-900 dark:text-white">
+                <div className="rounded-xl bg-[#0B0912]/70 border border-[rgba(168,85,247,0.2)] p-3.5">
+                  <p className="text-xs text-[#F5F0FF]/60">Updates Sent</p>
+                  <p className="mt-1 font-mono-tabular text-sm font-semibold text-[#F5F0FF]">
                     {updatesSent}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[rgba(168,85,247,0.16)] text-xs text-[#F5F0FF]/70">
                 <span className="inline-flex items-center gap-1.5 font-medium">
                   {connectionStatus.includes('Offline') ? (
-                    <WifiOff className="w-4 h-4 text-orange-600" aria-hidden="true" />
+                    <WifiOff className="w-4 h-4 text-[#C084FC]" aria-hidden="true" />
                   ) : (
-                    <Wifi className="w-4 h-4 text-emerald-600" aria-hidden="true" />
+                    <Wifi className="w-4 h-4 text-[#C084FC]" aria-hidden="true" />
                   )}
                   <span>Connection: {connectionStatus}</span>
                 </span>
                 <span>Throttle: 5s min · 15m move or 15s heartbeat</span>
               </div>
-            </div>
+            </Card>
           </section>
         )}
       </main>

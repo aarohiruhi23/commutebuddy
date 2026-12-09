@@ -21,6 +21,7 @@ import BusStatusBadge from '../components/BusStatusBadge';
 import CommunityReportsPanel from '../components/CommunityReportsPanel';
 import ReportModalSheet from '../components/ReportModalSheet';
 import SkeletonCard from '../components/SkeletonCard';
+import { Badge, Button, Card, GlassPanel, Toast } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { useLiveBusTracking } from '../hooks/useLiveBusTracking';
 import { detectCommunityDisruptionSignal } from '../services/communityService';
@@ -145,7 +146,6 @@ export default function BusTrackingPage() {
   const isUnavailableOrOff =
     liveStatus === 'Tracking unavailable' || liveStatus === 'Not operating';
 
-  // Detect if backup routes should be highlighted automatically due to delay, crowd, or outage
   const communitySignal = useMemo(
     () => detectCommunityDisruptionSignal(communityReports),
     [communityReports]
@@ -225,51 +225,51 @@ export default function BusTrackingPage() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             {isDemoMode ? (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800">
-                <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Sample Simulation</span>
-              </span>
+              <Badge
+                variant="outline"
+                icon={<ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />}
+              >
+                Sample Simulation
+              </Badge>
             ) : hasLiveTelemetry && busActive ? (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800">
-                <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Official Real-Time GPS</span>
-              </span>
+              <Badge
+                variant="solid"
+                icon={<ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />}
+              >
+                Official Real-Time GPS
+              </Badge>
             ) : (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
-                <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Official GPS · Offline</span>
-              </span>
+              <Badge
+                variant="muted"
+                icon={<ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />}
+              >
+                Official GPS · Offline
+              </Badge>
             )}
 
-            <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold border ${
-                isDemoMode
-                  ? 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800'
-                  : 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800'
-              }`}
+            <Badge
+              variant={isDemoMode ? 'muted' : hasLiveTelemetry ? 'solid' : 'outline'}
+              icon={<Radio className="w-3.5 h-3.5" aria-hidden="true" />}
             >
-              <Radio className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>
-                {isDemoMode
-                  ? 'Demo mode'
-                  : hasLiveTelemetry
-                    ? 'Supabase Realtime'
-                    : 'Supabase Schedule'}
-              </span>
-            </span>
+              {isDemoMode
+                ? 'Demo mode'
+                : hasLiveTelemetry
+                  ? 'Supabase Realtime'
+                  : 'Supabase Schedule'}
+            </Badge>
 
             {isReconnecting && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800">
-                <RefreshCw className="w-3 h-3 animate-spin" aria-hidden="true" />
-                <span>Reconnecting...</span>
-              </span>
+              <Badge
+                variant="outline"
+                icon={<RefreshCw className="w-3 h-3 animate-spin" aria-hidden="true" />}
+              >
+                Reconnecting...
+              </Badge>
             )}
           </div>
 
-          <div className="mt-1.5 flex flex-wrap items-center gap-3">
-            <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
-              {busNumber} Live Map
-            </h2>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <h2 className="font-display text-2xl font-bold text-[#F5F0FF]">{busNumber} Live Map</h2>
             {dbBuses.length > 1 && (
               <div>
                 <label htmlFor="tracked-bus-select" className="sr-only">
@@ -287,7 +287,7 @@ export default function BusTrackingPage() {
                       stopId: '',
                     });
                   }}
-                  className="min-h-[38px] px-3 py-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[rgba(168,85,247,0.3)] bg-[#120F1C] text-xs sm:text-sm font-semibold text-[#F5F0FF] focus:outline-none focus:ring-2 focus:ring-[#A855F7]"
                 >
                   {dbBuses.map((b) => (
                     <option key={b.id} value={b.bus_number}>
@@ -301,83 +301,74 @@ export default function BusTrackingPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
+          <Button
+            size="sm"
             onClick={handleOpenNewReport}
-            className="min-h-[42px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors"
+            leftIcon={<Megaphone className="w-4 h-4" aria-hidden="true" />}
           >
-            <Megaphone className="w-4 h-4" aria-hidden="true" />
-            <span>Report</span>
-          </button>
+            Report
+          </Button>
 
           {!activeDisruptionReason && (
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => setShowBackupManually((v) => !v)}
-              className="min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 transition-colors"
+              leftIcon={<Route className="w-3.5 h-3.5 text-[#C084FC]" aria-hidden="true" />}
             >
-              <Route className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{showBackupManually ? 'Hide Backups' : 'Backup Routes'}</span>
-            </button>
+              {showBackupManually ? 'Hide Backups' : 'Backup Routes'}
+            </Button>
           )}
 
-          {/* Demo mode interactive preview controls */}
           {isDemoMode && (
             <>
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => setDemoPaused((prev) => !prev)}
-                className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 transition-colors"
+                leftIcon={
+                  demoPaused ? (
+                    <Play className="w-3.5 h-3.5 text-[#C084FC]" aria-hidden="true" />
+                  ) : (
+                    <Pause className="w-3.5 h-3.5 text-[#C084FC]" aria-hidden="true" />
+                  )
+                }
               >
-                {demoPaused ? (
-                  <>
-                    <Play className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Resume Demo</span>
-                  </>
-                ) : (
-                  <>
-                    <Pause className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Pause Demo</span>
-                  </>
-                )}
-              </button>
+                {demoPaused ? 'Resume Demo' : 'Pause Demo'}
+              </Button>
 
-              <button
-                type="button"
-                onClick={() => setDemoDelayed((prev) => !prev)}
-                className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors"
-              >
+              <Button variant="outline" size="sm" onClick={() => setDemoDelayed((prev) => !prev)}>
                 Simulate: {demoDelayed ? 'Live' : 'Delayed signal'}
-              </button>
+              </Button>
 
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={resetDemo}
                 aria-label="Reset bus position to Salkia"
-                className="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 transition-colors"
+                leftIcon={<RotateCcw className="w-3.5 h-3.5 text-[#C084FC]" aria-hidden="true" />}
               >
-                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Restart</span>
-              </button>
+                Restart
+              </Button>
             </>
           )}
         </div>
       </div>
 
       {(errorMsg || verifyNotice) && (
-        <div className="bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800 rounded-2xl p-4 text-xs sm:text-sm text-orange-800 dark:text-orange-200">
-          {verifyNotice || errorMsg}
-        </div>
+        <Toast variant="warning">
+          <span className="text-xs sm:text-sm">{verifyNotice || errorMsg}</span>
+        </Toast>
       )}
 
-      {/* Polite Screen Reader ETA Announcer (updates only on minute or status change) */}
+      {/* Polite Screen Reader ETA Announcer */}
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {politeAnnouncement}
       </div>
 
-      {/* Responsive Split: Official GPS Map + Official GPS Telemetry Card */}
+      {/* Responsive Split: Official GPS Map + Telemetry Glass Sheet */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <div className="lg:col-span-7 xl:col-span-8 h-[360px] sm:h-[440px] lg:h-[560px]">
+        <div className="lg:col-span-7 xl:col-span-8 h-[380px] sm:h-[460px] lg:h-[580px]">
           <Suspense fallback={<SkeletonCard rows={6} />}>
             <MapView
               stops={stops}
@@ -392,31 +383,25 @@ export default function BusTrackingPage() {
           </Suspense>
         </div>
 
-        <section
+        <GlassPanel
+          as="section"
+          strong
           aria-label="Official GPS live bus status details"
-          className="lg:col-span-5 xl:col-span-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5"
+          className="lg:col-span-5 xl:col-span-4 flex flex-col justify-between gap-5"
         >
           <div className="space-y-4">
-            <div className="lg:hidden w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto" />
+            <div className="lg:hidden w-10 h-1 rounded-full bg-[rgba(192,132,252,0.35)] mx-auto" />
 
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p
-                  className={`text-xs font-semibold ${
-                    isDemoMode
-                      ? 'text-amber-700 dark:text-amber-400'
-                      : hasLiveTelemetry
-                        ? 'text-emerald-700 dark:text-emerald-400'
-                        : 'text-slate-600 dark:text-slate-400'
-                  }`}
-                >
+                <p className="text-xs font-semibold text-[#C084FC]">
                   {isDemoMode
                     ? 'Sample Demo Simulation · Not live GPS'
                     : hasLiveTelemetry
                       ? 'Official Real-Time GPS Telemetry'
                       : 'Awaiting Real-Time Driver GPS'}
                 </p>
-                <h3 className="mt-0.5 font-display text-xl font-bold text-slate-900 dark:text-white">
+                <h3 className="mt-0.5 font-display text-xl font-bold text-[#F5F0FF]">
                   {busNumber}
                 </h3>
               </div>
@@ -428,14 +413,14 @@ export default function BusTrackingPage() {
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="boarding-stop-select"
-                  className="text-xs font-semibold text-slate-600 dark:text-slate-300"
+                  className="text-xs font-semibold text-[#F5F0FF]/80"
                 >
                   Stop Details
                 </label>
                 <button
                   type="button"
                   onClick={handleOpenNewReport}
-                  className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1"
+                  className="text-xs font-semibold text-[#C084FC] hover:underline inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Megaphone className="w-3 h-3" aria-hidden="true" />
                   <span>Report at this stop</span>
@@ -443,7 +428,7 @@ export default function BusTrackingPage() {
               </div>
               <div className="relative">
                 <MapPin
-                  className="w-4 h-4 text-blue-600 dark:text-blue-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 text-[#C084FC] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                   aria-hidden="true"
                 />
                 <select
@@ -451,7 +436,7 @@ export default function BusTrackingPage() {
                   value={selectedStop?.id || ''}
                   onChange={(e) => setSelectedStopId(e.target.value)}
                   disabled={stops.length === 0}
-                  className="w-full min-h-[44px] pl-10 pr-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600 disabled:opacity-60"
+                  className="w-full min-h-[44px] pl-10 pr-4 py-2 rounded-xl border border-[rgba(168,85,247,0.28)] bg-[#0B0912] text-sm font-medium text-[#F5F0FF] focus:outline-none focus:ring-2 focus:ring-[#A855F7] disabled:opacity-60"
                 >
                   {stops.length === 0 ? (
                     <option value="">{isLoading ? 'Loading stops...' : 'No stops mapped'}</option>
@@ -466,53 +451,40 @@ export default function BusTrackingPage() {
               </div>
             </div>
 
-            {/* ETA / Passed Stop Callout (only shown when Demo simulation or real GPS telemetry exists) */}
+            {/* ETA / Passed Stop Callout */}
             {!isDemoMode && !hasLiveTelemetry ? (
-              <div className="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4 space-y-2">
+              <div className="rounded-xl bg-[#0B0912]/80 border border-[rgba(168,85,247,0.22)] p-4 space-y-2">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">Estimated Arrival</p>
-                    <p className="mt-1 font-display text-xl font-bold text-slate-900 dark:text-white">
+                    <p className="text-xs text-[#F5F0FF]/60">Estimated Arrival</p>
+                    <p className="mt-1 font-display text-xl font-bold text-[#F5F0FF]">
                       {isLoading ? '...' : '—'}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                      No GPS signal yet
-                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#F5F0FF]/55">No GPS signal yet</p>
                   </div>
                   <div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Distance &amp; Speed
-                    </p>
-                    <p className="mt-1 font-display text-xl font-bold text-slate-900 dark:text-white">
-                      —
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                      Awaiting driver fix
-                    </p>
+                    <p className="text-xs text-[#F5F0FF]/60">Distance &amp; Speed</p>
+                    <p className="mt-1 font-display text-xl font-bold text-[#F5F0FF]">—</p>
+                    <p className="mt-0.5 text-[11px] text-[#F5F0FF]/55">Awaiting driver fix</p>
                   </div>
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-300 pt-2 border-t border-slate-200 dark:border-slate-800">
+                <p className="text-xs text-[#F5F0FF]/72 pt-2 border-t border-[rgba(168,85,247,0.16)]">
                   Route stops are loaded from Supabase. Start{' '}
-                  <Link
-                    to="/driver"
-                    className="font-semibold text-blue-600 dark:text-blue-400 hover:underline"
-                  >
+                  <Link to="/driver" className="font-semibold text-[#C084FC] hover:underline">
                     Driver GPS Sharing
                   </Link>{' '}
                   to broadcast real-time bus coordinates.
                 </p>
               </div>
             ) : eta.passedStop ? (
-              <div className="rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800 p-4 flex items-start gap-3">
+              <div className="rounded-xl bg-[#231C33] border-2 border-[#C084FC]/65 p-4 flex items-start gap-3">
                 <AlertTriangle
-                  className="w-5 h-5 text-orange-600 dark:text-orange-400 shrink-0 mt-0.5"
+                  className="w-5 h-5 text-[#C084FC] shrink-0 mt-0.5"
                   aria-hidden="true"
                 />
                 <div>
-                  <p className="text-sm font-bold text-orange-900 dark:text-orange-200">
-                    Bus has passed your stop
-                  </p>
-                  <p className="mt-0.5 text-xs text-orange-800 dark:text-orange-300">
+                  <p className="text-sm font-bold text-[#F5F0FF]">Bus has passed your stop</p>
+                  <p className="mt-0.5 text-xs text-[#F5F0FF]/75">
                     Currently {formatDistance(eta.distanceMetersAway)} past {selectedStop?.name}.
                     Select a stop further ahead or wait for the next {busNumber}.
                   </p>
@@ -520,9 +492,9 @@ export default function BusTrackingPage() {
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3.5">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Estimated Arrival</p>
-                  <p className="mt-1 font-display text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
+                <div className="rounded-xl bg-[#0B0912]/80 border border-[rgba(168,85,247,0.22)] p-3.5">
+                  <p className="text-xs text-[#F5F0FF]/60">Estimated Arrival</p>
+                  <p className="mt-1 font-mono-tabular text-2xl font-bold text-[#F5F0FF]">
                     {isLoading
                       ? '...'
                       : eta.minutesAway === 0
@@ -531,18 +503,18 @@ export default function BusTrackingPage() {
                           ? `${eta.minutesAway} min`
                           : '—'}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 capitalize">
+                  <p className="mt-0.5 text-[11px] text-[#C084FC] capitalize">
                     {eta.confidence} confidence
                   </p>
                 </div>
 
-                <div className="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3.5">
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Distance to Stop</p>
-                  <p className="mt-1 font-display text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
+                <div className="rounded-xl bg-[#0B0912]/80 border border-[rgba(168,85,247,0.22)] p-3.5">
+                  <p className="text-xs text-[#F5F0FF]/60">Distance to Stop</p>
+                  <p className="mt-1 font-mono-tabular text-2xl font-bold text-[#F5F0FF]">
                     {formatDistance(eta.distanceMetersAway)}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 inline-flex items-center gap-1 tabular-nums">
-                    <Gauge className="w-3 h-3" aria-hidden="true" />
+                  <p className="mt-0.5 text-[11px] text-[#F5F0FF]/65 inline-flex items-center gap-1 tabular-nums">
+                    <Gauge className="w-3 h-3 text-[#C084FC]" aria-hidden="true" />
                     <span>{currentSpeedKmh != null ? `${currentSpeedKmh} km/h` : '—'}</span>
                   </p>
                 </div>
@@ -550,8 +522,8 @@ export default function BusTrackingPage() {
             )}
 
             {isUnavailableOrOff && (isDemoMode || (hasLiveTelemetry && currentPosition)) && (
-              <div className="rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 p-3.5 text-xs text-slate-700 dark:text-slate-300 space-y-1">
-                <p className="font-semibold text-slate-900 dark:text-white">
+              <div className="rounded-xl bg-[#0B0912]/80 border border-dashed border-[rgba(168,85,247,0.34)] p-3.5 text-xs text-[#F5F0FF]/78 space-y-1">
+                <p className="font-semibold text-[#F5F0FF]">
                   {liveStatus === 'Not operating'
                     ? 'This bus is not currently operating.'
                     : 'Live GPS signal has paused.'}
@@ -574,19 +546,19 @@ export default function BusTrackingPage() {
               </div>
             )}
 
-            <div className="space-y-2 text-sm border-t border-slate-100 dark:border-slate-800 pt-3.5">
+            <div className="space-y-2 text-sm border-t border-[rgba(168,85,247,0.16)] pt-3.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-slate-500 dark:text-slate-400">Nearest stop</span>
-                <span className="font-medium text-slate-900 dark:text-white truncate">
+                <span className="text-[#F5F0FF]/60">Nearest stop</span>
+                <span className="font-semibold text-[#F5F0FF] truncate">
                   {nearestStop?.name || (isDemoMode ? 'Corridor' : 'Waiting for GPS')}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-slate-500 dark:text-slate-400 inline-flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                <span className="text-[#F5F0FF]/60 inline-flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-[#C084FC]" aria-hidden="true" />
                   Last updated
                 </span>
-                <span className="font-mono-tabular text-xs text-slate-700 dark:text-slate-300">
+                <span className="font-mono-tabular text-xs text-[#C084FC]">
                   {formatSecondsAgo(secondsAgo)}
                 </span>
               </div>
@@ -594,57 +566,43 @@ export default function BusTrackingPage() {
           </div>
 
           <div className="space-y-2.5 pt-2">
-            <button
-              type="button"
+            <Button
+              variant={busAlertSet ? 'secondary' : 'primary'}
+              size="lg"
+              fullWidth
               onClick={() => triggerBusAlert(selectedStop?.name || 'your stop', busNumber)}
-              className={`w-full min-h-[48px] px-5 py-3 rounded-xl font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors ${
-                busAlertSet
-                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                  : 'bg-blue-600 hover:bg-blue-700 text-white'
-              }`}
-            >
-              {busAlertSet ? (
-                <>
-                  <BellRing className="w-4 h-4" aria-hidden="true" />
-                  <span>Alert Set for {selectedStop?.name}</span>
-                </>
-              ) : (
-                <>
+              leftIcon={
+                busAlertSet ? (
+                  <BellRing className="w-4 h-4 text-[#C084FC]" aria-hidden="true" />
+                ) : (
                   <Bell className="w-4 h-4" aria-hidden="true" />
-                  <span>Set alert for this bus</span>
-                </>
-              )}
-            </button>
-            <p className="text-xs text-center text-slate-500 dark:text-slate-400">
+                )
+              }
+            >
+              {busAlertSet ? `Alert Set for ${selectedStop?.name}` : 'Set alert for this bus'}
+            </Button>
+            <p className="text-xs text-center text-[#F5F0FF]/60">
               {busAlertSet
                 ? 'Arrival alert added to your Notifications tab.'
                 : 'Tap any stop marker on the map to update your boarding stop.'}{' '}
-              <Link
-                to="/notifications"
-                className="font-medium text-blue-600 dark:text-blue-400 hover:underline"
-              >
+              <Link to="/notifications" className="font-semibold text-[#C084FC] hover:underline">
                 Push &amp; schedule settings
               </Link>
             </p>
           </div>
-        </section>
+        </GlassPanel>
       </div>
 
-      {/* Accessible Text Summary / Stop Corridor List for keyboard & screen-reader navigation */}
-      <section
-        aria-labelledby="corridor-stops-heading"
-        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5"
-      >
+      {/* Accessible Text Summary / Stop Corridor List */}
+      <Card as="section" aria-labelledby="corridor-stops-heading" padding="p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <h3
             id="corridor-stops-heading"
-            className="font-display text-base font-bold text-slate-900 dark:text-white"
+            className="font-display text-base font-bold text-[#F5F0FF]"
           >
             {busNumber} Corridor Stops ({stops.length})
           </h3>
-          <span className="text-xs text-slate-500 dark:text-slate-400">
-            Keyboard accessible stop selector
-          </span>
+          <span className="text-xs text-[#F5F0FF]/60">Keyboard accessible stop selector</span>
         </div>
         <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
           {stops.map((stop, idx) => {
@@ -656,16 +614,16 @@ export default function BusTrackingPage() {
                   type="button"
                   onClick={() => setSelectedStopId(stop.id)}
                   aria-pressed={isSelected}
-                  className={`w-full text-left px-3.5 py-2.5 rounded-xl border text-xs transition-colors ${
+                  className={`w-full text-left px-3.5 py-2.5 rounded-xl border text-xs transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-blue-50 border-blue-600 text-blue-900 dark:bg-blue-950/50 dark:text-white'
-                      : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      ? 'bg-[#231C33] border-[#C084FC] text-[#F5F0FF] shadow-[0_0_18px_-8px_rgba(168,85,247,0.7)]'
+                      : 'bg-[#0B0912]/70 border-[rgba(168,85,247,0.18)] text-[#F5F0FF]/80 hover:bg-[#1A1527] hover:border-[rgba(192,132,252,0.4)]'
                   }`}
                 >
                   <p className="font-semibold truncate">
                     {stop.order || idx + 1}. {stop.name}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="mt-0.5 text-[11px] text-[#C084FC]/85">
                     {isNearest ? 'Bus near here · ' : ''}
                     {stop.scheduledTime || stop.area || 'Scheduled stop'}
                   </p>
@@ -674,9 +632,9 @@ export default function BusTrackingPage() {
             );
           })}
         </ol>
-      </section>
+      </Card>
 
-      {/* Backup Journeys suggested automatically on delay, overcrowding, or outage */}
+      {/* Backup Journeys */}
       {shouldShowBackups && (
         <BackupJourneysCard
           origin={

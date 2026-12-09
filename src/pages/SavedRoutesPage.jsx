@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bookmark, Check, Loader2, Navigation, Plus, Route, Star, Trash2, X } from 'lucide-react';
+import { Bookmark, Check, MapPin, Navigation, Plus, Route, Star, Trash2, X } from 'lucide-react';
+import { Badge, Button, Card, EmptyState, Input } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { getRoutes } from '../services/transitProvider';
 
@@ -109,139 +110,117 @@ export default function SavedRoutesPage() {
     <div className="space-y-6 max-w-4xl mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#C084FC]">
+            Commute Presets
+          </p>
+          <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#F5F0FF] tracking-tight">
             Saved Routes
           </h2>
-          <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-sm text-[#F5F0FF]/70">
             Reopen full multi-leg journeys in Route Details or pick your default regular trip.
           </p>
         </div>
-        <button
+
+        <Button
           type="button"
+          variant={showAddForm ? 'secondary' : 'primary'}
           onClick={() => setShowAddForm((prev) => !prev)}
-          className="min-h-[44px] px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
-        >
-          {showAddForm ? (
-            <>
+          leftIcon={
+            showAddForm ? (
               <X className="w-4 h-4" aria-hidden="true" />
-              <span>Cancel</span>
-            </>
-          ) : (
-            <>
+            ) : (
               <Plus className="w-4 h-4" aria-hidden="true" />
-              <span>Add new route</span>
-            </>
-          )}
-        </button>
+            )
+          }
+          className="whitespace-nowrap"
+        >
+          <span>{showAddForm ? 'Cancel' : 'Add new route'}</span>
+        </Button>
       </div>
 
       {/* Add New Route Form */}
       {showAddForm && (
-        <form
-          onSubmit={handleAddSubmit}
-          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4"
-        >
-          <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
-            Save a New Trip
-          </h3>
+        <Card variant="elevated" as="form" onSubmit={handleAddSubmit} className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="font-display text-base sm:text-lg font-bold text-[#F5F0FF]">
+              Save a New Trip
+            </h3>
+            <Badge variant="outline">Auto-computes legs</Badge>
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label
-                htmlFor="saved-route-name"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1"
-              >
-                Trip Name
-              </label>
-              <input
-                id="saved-route-name"
-                type="text"
-                value={form.name}
-                onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-                placeholder="e.g., Home to Work, Weekend Market"
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600"
-              />
-            </div>
+            <Input
+              id="saved-route-name"
+              label="Trip Name"
+              type="text"
+              value={form.name}
+              onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+              placeholder="e.g., Home to Work, Weekend Market"
+            />
 
-            <div>
-              <label
-                htmlFor="saved-route-bus"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1"
-              >
-                Preferred Transit
-              </label>
-              <input
-                id="saved-route-bus"
-                type="text"
-                value={form.busNumber}
-                onChange={(e) => setForm((p) => ({ ...p, busNumber: e.target.value }))}
-                placeholder="e.g., Bus 56"
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600"
-              />
-            </div>
+            <Input
+              id="saved-route-bus"
+              label="Preferred Transit"
+              type="text"
+              value={form.busNumber}
+              onChange={(e) => setForm((p) => ({ ...p, busNumber: e.target.value }))}
+              placeholder="e.g., Bus 56"
+            />
 
-            <div>
-              <label
-                htmlFor="saved-route-from"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1"
-              >
-                From
-              </label>
-              <input
-                id="saved-route-from"
-                type="text"
-                value={form.from}
-                onChange={(e) => setForm((p) => ({ ...p, from: e.target.value }))}
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600"
-              />
-            </div>
+            <Input
+              id="saved-route-from"
+              label="From"
+              type="text"
+              leftIcon={<MapPin className="w-4 h-4" aria-hidden="true" />}
+              value={form.from}
+              onChange={(e) => setForm((p) => ({ ...p, from: e.target.value }))}
+            />
 
-            <div>
-              <label
-                htmlFor="saved-route-to"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1"
-              >
-                To
-              </label>
-              <input
-                id="saved-route-to"
-                type="text"
-                value={form.to}
-                onChange={(e) => setForm((p) => ({ ...p, to: e.target.value }))}
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600"
-              />
-            </div>
+            <Input
+              id="saved-route-to"
+              label="To"
+              type="text"
+              leftIcon={<MapPin className="w-4 h-4" aria-hidden="true" />}
+              value={form.to}
+              onChange={(e) => setForm((p) => ({ ...p, to: e.target.value }))}
+            />
           </div>
 
-          {error && <p className="text-xs font-medium text-red-600 dark:text-red-400">{error}</p>}
-
-          <div className="flex justify-end gap-2.5">
-            <button
-              type="submit"
-              className="min-h-[44px] px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors"
+          {error && (
+            <p
+              role="alert"
+              className="rounded-xl border border-[#C084FC]/60 bg-[#231C33] px-3.5 py-2.5 text-xs font-medium text-[#F5F0FF]"
             >
+              {error}
+            </p>
+          )}
+
+          <div className="flex justify-end gap-2.5 pt-1">
+            <Button type="submit" variant="primary">
               Save Route
-            </button>
+            </Button>
           </div>
-        </form>
+        </Card>
       )}
 
       {/* Saved Routes List or Empty State */}
       {savedRoutes.length > 0 ? (
         <div className="space-y-3.5">
           {savedRoutes.map((route) => (
-            <article
+            <Card
               key={route.id}
-              className={`bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border transition-colors ${
+              as="article"
+              variant={route.isDefault ? 'elevated' : 'interactive'}
+              className={
                 route.isDefault
-                  ? 'border-blue-600 ring-1 ring-blue-600/15'
-                  : 'border-slate-200 dark:border-slate-800'
-              }`}
+                  ? 'border-[#A855F7]/70 shadow-[0_0_32px_-12px_rgba(168,85,247,0.55)]'
+                  : ''
+              }
             >
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                    <span>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#F5F0FF]/65">
+                    <span className="font-medium text-[#F5F0FF]/85">
                       {route.from} → {route.to}
                     </span>
                     <span aria-hidden="true">·</span>
@@ -249,102 +228,95 @@ export default function SavedRoutesPage() {
                     {route.isDefault && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="font-semibold text-blue-600 dark:text-blue-400">
-                          Default trip
-                        </span>
+                        <Badge variant="solid">Default trip</Badge>
                       </>
                     )}
                   </div>
-                  <h3 className="mt-1 font-display text-lg font-bold text-slate-900 dark:text-white">
+                  <h3 className="mt-1.5 font-display text-lg font-bold text-[#F5F0FF] truncate">
                     {route.name}
                   </h3>
-                  <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">
-                    {route.summary}
-                  </p>
+                  <p className="mt-1 text-sm text-[#C084FC]/90 font-medium">{route.summary}</p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
                   {route.isDefault ? (
-                    <span className="min-h-[40px] px-3.5 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-xs font-semibold inline-flex items-center gap-1.5">
-                      <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Default</span>
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setDefaultSavedRoute(route.id)}
-                      className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 transition-colors"
+                    <Badge
+                      variant="outline"
+                      icon={<Check className="w-3.5 h-3.5" aria-hidden="true" />}
+                      className="min-h-[38px] px-3.5 rounded-xl"
                     >
-                      <Star className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Set as default</span>
-                    </button>
+                      Default
+                    </Badge>
+                  ) : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setDefaultSavedRoute(route.id)}
+                      leftIcon={<Star className="w-3.5 h-3.5" aria-hidden="true" />}
+                    >
+                      Set as default
+                    </Button>
                   )}
 
-                  <button
+                  <Button
                     type="button"
+                    size="sm"
+                    variant="outline"
+                    loading={openingId === route.id}
                     onClick={() => handleOpenInRouteDetails(route)}
-                    disabled={openingId === route.id}
-                    className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-medium text-slate-800 dark:text-slate-100 inline-flex items-center gap-1.5 transition-colors"
+                    leftIcon={<Route className="w-3.5 h-3.5" aria-hidden="true" />}
                   >
-                    {openingId === route.id ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                    ) : (
-                      <Route className="w-3.5 h-3.5" aria-hidden="true" />
-                    )}
-                    <span>View Details</span>
-                  </button>
+                    View Details
+                  </Button>
 
-                  <button
+                  <Button
                     type="button"
+                    size="sm"
+                    variant="primary"
                     onClick={() => handleTrackRoute(route)}
-                    className="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-700 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+                    leftIcon={<Navigation className="w-3.5 h-3.5" aria-hidden="true" />}
                   >
-                    <Navigation className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Track</span>
-                  </button>
+                    Track
+                  </Button>
 
                   <button
                     type="button"
                     onClick={() => deleteSavedRoute(route.id)}
                     aria-label={`Delete ${route.name}`}
-                    className="min-h-[40px] min-w-[40px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-red-50 dark:hover:bg-red-950/40 text-slate-500 hover:text-red-600 dark:text-slate-400 dark:hover:text-red-400 inline-flex items-center justify-center transition-colors"
+                    className="min-h-[38px] min-w-[38px] px-2.5 py-2 rounded-xl border border-[rgba(168,85,247,0.28)] bg-[#1A1527] hover:bg-[#231C33] hover:border-[#C084FC] text-[#F5F0FF]/70 hover:text-[#F5F0FF] inline-flex items-center justify-center transition-colors cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" aria-hidden="true" />
                   </button>
                 </div>
               </div>
-            </article>
+            </Card>
           ))}
         </div>
       ) : (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-10 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center mx-auto">
-            <Bookmark className="w-6 h-6" aria-hidden="true" />
-          </div>
-          <h3 className="mt-3 font-display text-lg font-bold text-slate-900 dark:text-white">
-            No saved routes yet
-          </h3>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
-            Save your frequent journeys like Home to Work or Weekend Market to reopen full route
-            directions in one tap.
-          </p>
-          <div className="mt-5 flex flex-wrap justify-center gap-3">
-            <button
-              type="button"
-              onClick={() => setShowAddForm(true)}
-              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors"
-            >
-              <Plus className="w-4 h-4" aria-hidden="true" />
-              <span>Add your first route</span>
-            </button>
-            <Link
-              to="/plan"
-              className="min-h-[44px] px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 inline-flex items-center transition-colors"
-            >
-              Search routes
-            </Link>
-          </div>
-        </div>
+        <EmptyState
+          icon={<Bookmark className="w-6 h-6" aria-hidden="true" />}
+          title="No saved routes yet"
+          description="Save your frequent journeys like Home to Work or Weekend Market to reopen full route directions in one tap."
+          action={
+            <div className="flex flex-wrap justify-center gap-3">
+              <Button
+                type="button"
+                variant="primary"
+                onClick={() => setShowAddForm(true)}
+                leftIcon={<Plus className="w-4 h-4" aria-hidden="true" />}
+              >
+                Add your first route
+              </Button>
+              <Link
+                to="/plan"
+                className="min-h-[44px] px-5 py-2.5 rounded-xl border border-[rgba(168,85,247,0.34)] bg-[#1A1527] hover:bg-[#231C33] text-sm font-semibold text-[#F5F0FF] inline-flex items-center transition-colors"
+              >
+                Search routes
+              </Link>
+            </div>
+          }
+        />
       )}
     </div>
   );

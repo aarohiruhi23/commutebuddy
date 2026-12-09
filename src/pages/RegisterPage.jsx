@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowRight, Bus, Loader2, Radio } from 'lucide-react';
+import { AlertCircle, ArrowRight, Eye, EyeOff, Radio } from 'lucide-react';
 import { PublicNavbar } from '../components/Navbar';
+import Logo from '../components/Logo';
+import { Badge, Button, GlassPanel, Input } from '../components/ui';
+import { BRAND } from '../config/brand';
 import { useApp } from '../context/AppContext';
 
 const env = (typeof import.meta !== 'undefined' && import.meta.env) || {};
@@ -18,6 +21,7 @@ export default function RegisterPage() {
     password: '',
     confirmPassword: '',
   });
+  const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -85,187 +89,138 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#0B0912] text-[#F5F0FF] cb-ambient-glow">
       <PublicNavbar />
 
       <main className="flex-1 flex items-center justify-center px-4 py-10 sm:py-12">
-        <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-sm">
+        <GlassPanel strong padding="p-6 sm:p-8" className="w-full max-w-md">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 text-blue-600 dark:text-blue-400">
-              <Bus className="w-5 h-5" aria-hidden="true" />
-              <span className="text-sm font-semibold">Create Account</span>
-            </div>
+            <Logo size="sm" />
             {isDemoMode && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800">
-                <Radio className="w-3 h-3" aria-hidden="true" />
-                <span>Demo mode</span>
-              </span>
+              <Badge variant="outline" icon={<Radio className="w-3 h-3" aria-hidden="true" />}>
+                Demo mode
+              </Badge>
             )}
           </div>
 
-          <h1 className="mt-2 font-display text-2xl font-bold text-slate-900 dark:text-white">
-            Join CommuteBuddy
-          </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+          <h1 className="mt-5 font-display text-2xl font-bold text-[#F5F0FF]">Join {BRAND.name}</h1>
+          <p className="mt-1 text-sm text-[#F5F0FF]/70">
             Save your regular routes and get notified when your bus is approaching.
           </p>
 
           <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
-            <div>
-              <label
-                htmlFor="reg-name"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5"
-              >
-                Full Name
-              </label>
-              <input
-                id="reg-name"
-                type="text"
-                autoComplete="name"
-                value={form.name}
-                onChange={(e) => updateField('name', e.target.value)}
-                placeholder="e.g., Aarohi Sen"
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
-              />
-              {errors.name && (
-                <p className="mt-1.5 text-xs text-red-600 dark:text-red-400 flex items-center gap-1">
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>{errors.name}</span>
-                </p>
-              )}
-            </div>
+            <Input
+              id="reg-name"
+              label="Full Name"
+              type="text"
+              autoComplete="name"
+              value={form.name}
+              onChange={(e) => updateField('name', e.target.value)}
+              placeholder="e.g., Aarohi Sen"
+              error={errors.name}
+            />
 
-            <div>
-              <label
-                htmlFor="reg-email"
-                className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5"
-              >
-                Email Address
-              </label>
-              <input
-                id="reg-email"
-                type="email"
-                autoComplete="email"
-                value={form.email}
-                onChange={(e) => updateField('email', e.target.value)}
-                placeholder="you@example.com"
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
-              />
-              {errors.email && (
-                <p className="mt-1.5 text-xs text-red-600 dark:text-red-400 flex items-center gap-1">
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>{errors.email}</span>
-                </p>
-              )}
-            </div>
+            <Input
+              id="reg-email"
+              label="Email Address"
+              type="email"
+              autoComplete="email"
+              value={form.email}
+              onChange={(e) => updateField('email', e.target.value)}
+              placeholder="you@example.com"
+              error={errors.email}
+            />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label
-                  htmlFor="reg-password"
-                  className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5"
-                >
-                  Password
-                </label>
-                <input
-                  id="reg-password"
-                  type="password"
-                  autoComplete="new-password"
-                  value={form.password}
-                  onChange={(e) => updateField('password', e.target.value)}
-                  placeholder="Min. 6 characters"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
-                />
-                {errors.password && (
-                  <p className="mt-1.5 text-xs text-red-600 dark:text-red-400 flex items-center gap-1">
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    <span>{errors.password}</span>
-                  </p>
-                )}
-              </div>
+              <Input
+                id="reg-password"
+                label="Password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
+                value={form.password}
+                onChange={(e) => updateField('password', e.target.value)}
+                placeholder="Min. 6 characters"
+                error={errors.password}
+                rightElement={
+                  <button
+                    type="button"
+                    aria-pressed={showPassword}
+                    aria-label={showPassword ? 'Hide characters' : 'Show characters'}
+                    title={showPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="min-w-[34px] min-h-[34px] rounded-lg flex items-center justify-center text-[#C084FC] hover:bg-[#231C33] cursor-pointer"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" aria-hidden="true" />
+                    ) : (
+                      <Eye className="w-4 h-4" aria-hidden="true" />
+                    )}
+                  </button>
+                }
+              />
 
-              <div>
-                <label
-                  htmlFor="reg-confirm-password"
-                  className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1.5"
-                >
-                  Confirm Password
-                </label>
-                <input
-                  id="reg-confirm-password"
-                  type="password"
-                  autoComplete="new-password"
-                  value={form.confirmPassword}
-                  onChange={(e) => updateField('confirmPassword', e.target.value)}
-                  placeholder="Re-enter password"
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
-                />
-                {errors.confirmPassword && (
-                  <p className="mt-1.5 text-xs text-red-600 dark:text-red-400 flex items-center gap-1">
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    <span>{errors.confirmPassword}</span>
-                  </p>
-                )}
-              </div>
+              <Input
+                id="reg-confirm-password"
+                label="Confirm Password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
+                value={form.confirmPassword}
+                onChange={(e) => updateField('confirmPassword', e.target.value)}
+                placeholder="Re-enter password"
+                error={errors.confirmPassword}
+              />
             </div>
 
             {submitError && (
-              <div className="rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 p-3 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <div
+                role="alert"
+                className="rounded-xl bg-[#231C33] border-2 border-[#C084FC]/70 p-3 text-xs text-[#F5F0FF] flex items-start gap-2"
+              >
+                <AlertCircle
+                  className="w-4 h-4 text-[#C084FC] shrink-0 mt-0.5"
+                  aria-hidden="true"
+                />
                 <span>{submitError}</span>
               </div>
             )}
 
-            <button
+            <Button
               type="submit"
-              disabled={submitting}
-              className="w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors mt-2"
+              fullWidth
+              loading={submitting}
+              rightIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}
+              className="mt-2"
             >
-              {submitting ? (
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              )}
-              <span>{submitting ? 'Creating account...' : 'Create Account'}</span>
-            </button>
+              {submitting ? 'Creating account...' : 'Create Account'}
+            </Button>
           </form>
 
           {!isDemoMode && GOOGLE_AUTH_ENABLED && (
             <div className="mt-4">
-              <button
-                type="button"
-                onClick={handleGoogleSignIn}
-                className="w-full min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-sm font-semibold transition-colors"
-              >
+              <Button variant="secondary" fullWidth onClick={handleGoogleSignIn}>
                 Sign up with Google
-              </button>
+              </Button>
             </div>
           )}
 
-          <p className="mt-5 text-center text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-5 text-center text-sm text-[#F5F0FF]/70">
             Already have an account?{' '}
-            <Link
-              to="/login"
-              className="font-semibold text-blue-600 dark:text-blue-400 hover:underline"
-            >
+            <Link to="/login" className="font-semibold text-[#C084FC] hover:underline">
               Log in
             </Link>
           </p>
-          <p className="mt-3 text-center text-[11px] text-slate-500 dark:text-slate-400">
+          <p className="mt-3 text-center text-[11px] text-[#F5F0FF]/55">
             By signing up, you agree to our{' '}
-            <Link to="/terms" className="underline hover:text-slate-700 dark:hover:text-slate-200">
+            <Link to="/terms" className="underline hover:text-[#C084FC]">
               Terms
             </Link>{' '}
             and{' '}
-            <Link
-              to="/privacy"
-              className="underline hover:text-slate-700 dark:hover:text-slate-200"
-            >
+            <Link to="/privacy" className="underline hover:text-[#C084FC]">
               Privacy Policy
             </Link>
             .
           </p>
-        </div>
+        </GlassPanel>
       </main>
     </div>
   );

@@ -1,15 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="CommuteBuddy icon">
-  <rect width="512" height="512" rx="112" fill="#2563EB" />
-  <g fill="none" stroke="#FFFFFF" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="128" y="108" width="256" height="256" rx="44" fill="#1D4ED8" stroke="#FFFFFF" />
-    <path d="M128 244h256" />
-    <path d="M256 108v136" />
-    <path d="M188 152h136" stroke-width="20" />
-    <circle cx="182" cy="306" r="20" fill="#FFFFFF" stroke="none" />
-    <circle cx="330" cy="306" r="20" fill="#FFFFFF" stroke="none" />
-    <path d="M168 364v34" />
-    <path d="M344 364v34" />
-    <path d="M104 202v44" />
-    <path d="M408 202v44" />
-  </g>
+<svg width="512" height="512" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="8" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1A1527" />
+      <stop offset="100%" stop-color="#0B0912" />
+    </linearGradient>
+    <linearGradient id="trail" x1="14" y1="14" x2="50" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C084FC" />
+      <stop offset="55%" stop-color="#A855F7" />
+      <stop offset="100%" stop-color="#C084FC" />
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#A855F7" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#A855F7" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bg)" stroke="#A855F7" stroke-opacity="0.45" stroke-width="2" />
+  <circle cx="32" cy="32" r="24" fill="url(#glow)" />
+  <path d="M 43 21 A 15.5 15.5 0 1 0 43 43" stroke="#C084FC" stroke-opacity="0.28" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 5" />
+  <path d="M 44 20 C 39 14.5 29.5 13.5 22.5 18 C 15.5 22.5 13.5 32 16.5 39.5 C 19.5 47 28 50.5 36.5 48 C 40 47 42.5 45 44.5 42.5" stroke="url(#trail)" stroke-width="5.5" stroke-linecap="round" />
+  <circle cx="44" cy="20" r="4" fill="#120F1C" stroke="#C084FC" stroke-width="2.5" />
+  <circle cx="44.5" cy="42.5" r="7.5" fill="#A855F7" fill-opacity="0.34" />
+  <circle cx="44.5" cy="42.5" r="4.5" fill="#C084FC" />
+  <circle cx="44.5" cy="42.5" r="2" fill="#F5F0FF" />
 </svg>

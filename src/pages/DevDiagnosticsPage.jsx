@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Play } from 'lucide-react';
 import { PublicNavbar } from '../components/Navbar';
+import { Button, Card } from '../components/ui';
+import { BRAND } from '../config/brand';
 import transitData from '../data/transitData.json';
 import { getRoutes } from '../services/transitProvider';
 
@@ -65,66 +67,61 @@ export default function DevDiagnosticsPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+    <div className="min-h-screen bg-[#0B0912] text-[#F5F0FF] cb-ambient-glow">
       <PublicNavbar />
       <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline mb-2"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#C084FC] hover:text-[#F5F0FF] mb-2 transition-colors"
             >
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-              <span>Back to CommuteBuddy</span>
+              <span>Back to {BRAND.name}</span>
             </Link>
-            <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#F5F0FF] tracking-tight">
               Routing Engine Dev Diagnostics
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-300">
+            <p className="text-sm text-[#F5F0FF]/70 mt-1">
               Sample verification run for Salkia (22.6032, 88.3471) → Esplanade (22.5649, 88.3519)
             </p>
           </div>
-          <button
+          <Button
             type="button"
+            variant="primary"
             onClick={runSalkiaToEsplanade}
-            disabled={running}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+            loading={running}
+            leftIcon={<Play className="w-4 h-4" aria-hidden="true" />}
           >
-            <Play className="w-4 h-4" aria-hidden="true" />
-            <span>{running ? 'Running...' : 'Re-run Test'}</span>
-          </button>
+            {running ? 'Running...' : 'Re-run Test'}
+          </Button>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {assertions.map((item) => (
-            <div
-              key={item.label}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex items-start gap-3"
-            >
+            <Card key={item.label} className="flex items-start gap-3">
               <CheckCircle2
                 className={`w-5 h-5 shrink-0 mt-0.5 ${
-                  item.pass ? 'text-emerald-600' : 'text-orange-600'
+                  item.pass ? 'text-[#C084FC]' : 'text-[#F5F0FF]/45'
                 }`}
                 aria-hidden="true"
               />
               <div>
-                <p className="text-sm font-semibold text-slate-900 dark:text-white">{item.label}</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-mono-tabular">
-                  {item.detail}
-                </p>
+                <p className="text-sm font-semibold text-[#F5F0FF]">{item.label}</p>
+                <p className="text-xs text-[#F5F0FF]/65 mt-0.5 font-mono-tabular">{item.detail}</p>
               </div>
-            </div>
+            </Card>
           ))}
         </div>
 
-        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 overflow-hidden">
-          <h2 className="font-display text-base font-bold text-slate-900 dark:text-white mb-3">
+        <Card as="section" className="overflow-hidden">
+          <h2 className="font-display text-base font-bold text-[#F5F0FF] mb-3">
             getRoutes Output (Salkia → Esplanade)
           </h2>
-          <pre className="text-xs font-mono-tabular bg-slate-950 text-slate-100 p-4 rounded-xl overflow-x-auto max-h-[480px]">
+          <pre className="text-xs font-mono-tabular bg-[#0B0912] border border-[rgba(168,85,247,0.22)] text-[#F5F0FF]/90 p-4 rounded-xl overflow-x-auto max-h-[480px]">
             {JSON.stringify(journeys, null, 2)}
           </pre>
-        </section>
+        </Card>
       </main>
     </div>
   );

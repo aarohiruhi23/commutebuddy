@@ -18,6 +18,7 @@ import BackupJourneysCard from '../components/BackupJourneysCard';
 import ReportModalSheet from '../components/ReportModalSheet';
 import { formatTimeWindow } from '../components/RouteCard';
 import SkeletonCard from '../components/SkeletonCard';
+import { Button, Card, EmptyState, Toast } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { bus56Stops } from '../data/demoData';
 
@@ -31,9 +32,9 @@ const legIconMap = {
 };
 
 const transitBadgeColors = [
-  'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800',
-  'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800',
-  'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
+  'bg-[#231C33] text-[#C084FC] border-[rgba(192,132,252,0.45)]',
+  'bg-[#1A1527] text-[#F5F0FF] border-[rgba(168,85,247,0.45)]',
+  'bg-gradient-to-br from-[#A855F7] to-[#C084FC] text-[#0B0912] border-[#C084FC]',
 ];
 
 export default function RouteDetailsPage() {
@@ -58,20 +59,20 @@ export default function RouteDetailsPage() {
 
   if (!activeJourney) {
     return (
-      <div className="max-w-2xl mx-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center space-y-4">
-        <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
-          No route selected yet
-        </h2>
-        <p className="text-sm text-slate-600 dark:text-slate-300">
-          Search for a journey from Salkia to Esplanade (or any location) to view step-by-step
-          directions and the multi-leg map.
-        </p>
-        <Link
-          to="/plan"
-          className="inline-flex min-h-[44px] px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold items-center justify-center"
-        >
-          Plan a Route
-        </Link>
+      <div className="max-w-2xl mx-auto">
+        <EmptyState
+          icon={<Bus className="w-6 h-6" aria-hidden="true" />}
+          title="No route selected yet"
+          description="Search for a journey from Salkia to Esplanade (or any location) to view step-by-step directions and the multi-leg map."
+          action={
+            <Link
+              to="/plan"
+              className="inline-flex min-h-[44px] px-5 py-2.5 rounded-xl bg-gradient-to-br from-[#A855F7] to-[#C084FC] text-[#0B0912] text-sm font-bold items-center justify-center"
+            >
+              Plan a Route
+            </Link>
+          }
+        />
       </div>
     );
   }
@@ -144,90 +145,83 @@ export default function RouteDetailsPage() {
         <div>
           <Link
             to="/routes"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline mb-2"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#C084FC] hover:underline mb-2"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>Back to route results</span>
           </Link>
-          <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
-            {routeTitle}
-          </h2>
-          <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400 font-mono-tabular">
+          <h2 className="font-display text-2xl font-bold text-[#F5F0FF]">{routeTitle}</h2>
+          <p className="mt-0.5 text-sm text-[#F5F0FF]/65 font-mono-tabular">
             {originName} → {destName} · {timeWindow}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           {firstBusOrTransitLeg && (
-            <button
-              type="button"
+            <Button
               onClick={handleTrackThisBus}
-              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+              leftIcon={<Navigation className="w-4 h-4" aria-hidden="true" />}
+              className="whitespace-nowrap"
             >
-              <Navigation className="w-4 h-4" aria-hidden="true" />
-              <span>Track this bus</span>
-            </button>
+              Track this bus
+            </Button>
           )}
         </div>
       </div>
 
       {/* Summary Strip */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <Card padding="p-4 sm:p-5" className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="flex items-center gap-3">
-          <Clock className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0" aria-hidden="true" />
+          <div className="w-9 h-9 rounded-xl bg-[#231C33] text-[#C084FC] flex items-center justify-center shrink-0">
+            <Clock className="w-4 h-4" aria-hidden="true" />
+          </div>
           <div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Total Time</p>
-            <p className="font-display font-bold text-base text-slate-900 dark:text-white tabular-nums">
+            <p className="text-xs text-[#F5F0FF]/60">Total Time</p>
+            <p className="font-display font-bold text-base text-[#F5F0FF] tabular-nums">
               {activeJourney.totalDurationMin} mins
             </p>
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <IndianRupee
-            className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0"
-            aria-hidden="true"
-          />
+          <div className="w-9 h-9 rounded-xl bg-[#231C33] text-[#C084FC] flex items-center justify-center shrink-0">
+            <IndianRupee className="w-4 h-4" aria-hidden="true" />
+          </div>
           <div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Approx. Cost</p>
-            <p className="font-display font-bold text-base text-slate-900 dark:text-white tabular-nums">
+            <p className="text-xs text-[#F5F0FF]/60">Approx. Cost</p>
+            <p className="font-display font-bold text-base text-[#F5F0FF] tabular-nums">
               ₹{activeJourney.totalCost}
             </p>
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <Footprints className="w-5 h-5 text-slate-500 shrink-0" aria-hidden="true" />
+          <div className="w-9 h-9 rounded-xl bg-[#231C33] text-[#C084FC] flex items-center justify-center shrink-0">
+            <Footprints className="w-4 h-4" aria-hidden="true" />
+          </div>
           <div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Walking</p>
-            <p className="font-display font-bold text-base text-slate-900 dark:text-white tabular-nums">
+            <p className="text-xs text-[#F5F0FF]/60">Walking</p>
+            <p className="font-display font-bold text-base text-[#F5F0FF] tabular-nums">
               {activeJourney.walkingDistanceM} m
             </p>
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <Repeat
-            className="w-5 h-5 text-orange-600 dark:text-orange-400 shrink-0"
-            aria-hidden="true"
-          />
+          <div className="w-9 h-9 rounded-xl bg-[#231C33] text-[#C084FC] flex items-center justify-center shrink-0">
+            <Repeat className="w-4 h-4" aria-hidden="true" />
+          </div>
           <div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Transfers</p>
-            <p className="font-display font-bold text-base text-slate-900 dark:text-white tabular-nums">
+            <p className="text-xs text-[#F5F0FF]/60">Transfers</p>
+            <p className="font-display font-bold text-base text-[#F5F0FF] tabular-nums">
               {activeJourney.changes === 0 ? 'Direct (0)' : `${activeJourney.changes} changes`}
             </p>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* Main Split: Step-by-Step Timeline + Multi-Leg Map */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Step-by-step Timeline */}
-        <section
-          aria-labelledby="timeline-heading"
-          className="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5"
-        >
-          <h3
-            id="timeline-heading"
-            className="font-display text-lg font-bold text-slate-900 dark:text-white"
-          >
+        <Card as="section" aria-labelledby="timeline-heading" className="lg:col-span-6 space-y-5">
+          <h3 id="timeline-heading" className="font-display text-lg font-bold text-[#F5F0FF]">
             Step-by-Step Journey
           </h3>
 
@@ -242,7 +236,7 @@ export default function RouteDetailsPage() {
 
               const stopCount = leg.stops ? Math.max(1, leg.stops.length - 1) : 1;
               const badgeStyle = isWalk
-                ? 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
+                ? 'bg-[#0B0912] text-[#F5F0FF]/75 border-dashed border-[rgba(168,85,247,0.3)]'
                 : transitBadgeColors[transitLegCounter % transitBadgeColors.length];
 
               if (!isWalk) transitLegCounter += 1;
@@ -254,8 +248,8 @@ export default function RouteDetailsPage() {
                       aria-hidden="true"
                       className={`absolute left-5 top-11 bottom-0 w-0.5 ${
                         isWalk
-                          ? 'border-l-2 border-dashed border-slate-300 dark:border-slate-700'
-                          : 'bg-blue-200 dark:bg-blue-900'
+                          ? 'border-l-2 border-dashed border-[rgba(168,85,247,0.35)]'
+                          : 'bg-gradient-to-b from-[#A855F7] to-[#C084FC]/40'
                       }`}
                     />
                   )}
@@ -267,7 +261,7 @@ export default function RouteDetailsPage() {
                   </div>
 
                   <div className="flex-1 pb-2 min-w-0">
-                    <p className="text-xs font-semibold text-blue-600 dark:text-blue-400">
+                    <p className="text-xs font-semibold text-[#C084FC]">
                       {isWalk
                         ? index === 0
                           ? `Walk to Boarding Stop · ${leg.to.name}`
@@ -279,7 +273,7 @@ export default function RouteDetailsPage() {
                           : `Board ${leg.routeName} at ${leg.from.name}`}
                     </p>
 
-                    <h4 className="mt-1 text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                    <h4 className="mt-1 text-sm sm:text-base font-bold text-[#F5F0FF]">
                       {isWalk
                         ? `${leg.routeName}: ${leg.distanceM} m (${leg.durationMin} mins)`
                         : `Ride ${leg.routeName} for ${stopCount} ${
@@ -287,15 +281,15 @@ export default function RouteDetailsPage() {
                           } to ${leg.to.name}`}
                     </h4>
 
-                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 font-mono-tabular">
+                    <p className="mt-1 text-xs text-[#F5F0FF]/60 font-mono-tabular">
                       {leg.durationMin} mins · {(leg.distanceM / 1000).toFixed(2)} km
                       {leg.frequencyMin ? ` · Every ~${leg.frequencyMin} mins` : ''}
                     </p>
 
                     {!isWalk && leg.stops && leg.stops.length > 0 && (
-                      <div className="mt-2.5 text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3 space-y-2">
+                      <div className="mt-2.5 text-xs text-[#F5F0FF]/78 bg-[#0B0912]/70 border border-[rgba(168,85,247,0.18)] rounded-xl p-3 space-y-2">
                         <div>
-                          <span className="font-semibold text-slate-800 dark:text-slate-200">
+                          <span className="font-semibold text-[#F5F0FF]">
                             Stops ({leg.stops.length}):{' '}
                           </span>
                           {leg.stops.map((s) => s.name).join(' → ')}
@@ -308,7 +302,7 @@ export default function RouteDetailsPage() {
                               stopName: leg.from.name,
                             })
                           }
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C084FC] hover:underline cursor-pointer"
                         >
                           <Megaphone className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Report issue at {leg.from.name}</span>
@@ -322,10 +316,10 @@ export default function RouteDetailsPage() {
           </ol>
 
           {/* Save This Route Controls */}
-          <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+          <div className="pt-4 border-t border-[rgba(168,85,247,0.18)] space-y-3">
             <label
               htmlFor="save-custom-name"
-              className="block text-xs font-semibold text-slate-600 dark:text-slate-300"
+              className="block text-xs font-semibold text-[#F5F0FF]/80"
             >
               Save this journey (optional custom name)
             </label>
@@ -336,47 +330,45 @@ export default function RouteDetailsPage() {
                 value={customName}
                 onChange={(e) => setCustomName(e.target.value)}
                 placeholder="e.g., Home to Work, Morning Express"
-                className="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl border border-[rgba(168,85,247,0.26)] bg-[#0B0912] text-sm text-[#F5F0FF] placeholder:text-[#F5F0FF]/45 focus:outline-none focus:ring-2 focus:ring-[#A855F7]"
               />
-              <button
-                type="button"
+              <Button
+                variant="secondary"
                 onClick={handleSaveRoute}
                 disabled={alreadySaved && !customName.trim()}
-                className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+                leftIcon={<Bookmark className="w-4 h-4 text-[#C084FC]" aria-hidden="true" />}
+                className="whitespace-nowrap"
               >
-                <Bookmark className="w-4 h-4" aria-hidden="true" />
-                <span>{alreadySaved && !customName.trim() ? 'Saved' : 'Save this route'}</span>
-              </button>
+                {alreadySaved && !customName.trim() ? 'Saved' : 'Save this route'}
+              </Button>
             </div>
             {savedFeedback && (
-              <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+              <p className="text-xs font-semibold text-[#C084FC] flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{savedFeedback}</span>
               </p>
             )}
           </div>
-        </section>
+        </Card>
 
         {/* Multi-Leg Map */}
         <section className="lg:col-span-6 space-y-3">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
+          <Card padding="p-4 sm:p-5" className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
-                Route Map
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <h3 className="font-display text-base font-bold text-[#F5F0FF]">Route Map</h3>
+              <p className="text-xs text-[#F5F0FF]/60">
                 Solid lines: transit legs · Dashed lines: walking
               </p>
             </div>
             <Suspense fallback={<SkeletonCard rows={5} />}>
               <RouteLegMap journey={activeJourney} />
             </Suspense>
-          </div>
+          </Card>
 
           {reportSavedBanner && (
-            <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-3.5 text-xs font-medium text-emerald-800 dark:text-emerald-200">
-              {reportSavedBanner}
-            </div>
+            <Toast variant="success">
+              <span className="text-xs font-medium">{reportSavedBanner}</span>
+            </Toast>
           )}
         </section>
       </div>

@@ -8,7 +8,6 @@ import {
   CheckCheck,
   Clock,
   Info,
-  Loader2,
   Moon,
   Plus,
   Radio,
@@ -18,6 +17,8 @@ import {
 } from 'lucide-react';
 import NotificationItem from '../components/NotificationItem';
 import PWAInstallButton from '../components/PWAInstallButton';
+import { Badge, Button, Card, EmptyState, Input, Select, Switch } from '../components/ui';
+import { BRAND } from '../config/brand';
 import { useApp } from '../context/AppContext';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 import { sendTestNotificationViaEdge } from '../services/accountService';
@@ -312,32 +313,21 @@ export default function NotificationsPage() {
   return (
     <div className="space-y-8 max-w-4xl mx-auto">
       {/* 1. Smart Push Alerts & PWA Install Card */}
-      <section
-        aria-labelledby="push-alerts-heading"
-        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5"
-      >
+      <Card as="section" aria-labelledby="push-alerts-heading" className="space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-xl bg-[#231C33] border border-[rgba(192,132,252,0.3)] text-[#C084FC] flex items-center justify-center shrink-0 shadow-[0_0_20px_-6px_rgba(168,85,247,0.5)]">
               <BellRing className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <h2
                   id="push-alerts-heading"
-                  className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white"
+                  className="font-display text-lg sm:text-xl font-bold text-[#F5F0FF]"
                 >
                   Automatic Bus Arrival Alerts
                 </h2>
-                <span
-                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-semibold border ${
-                    isGranted
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'
-                      : isDenied
-                        ? 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800'
-                        : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'
-                  }`}
-                >
+                <Badge variant={isGranted ? 'solid' : isDenied ? 'critical' : 'muted'}>
                   {isUnsupported
                     ? 'Unsupported'
                     : isGranted
@@ -347,11 +337,11 @@ export default function NotificationsPage() {
                       : isDenied
                         ? 'Blocked in Browser'
                         : 'Not Enabled Yet'}
-                </span>
+                </Badge>
               </div>
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+              <p className="mt-1.5 text-sm text-[#F5F0FF]/70 leading-relaxed max-w-2xl">
                 Get automatic alerts 15 minutes and 5 minutes before your bus arrives at your
-                stop—even when CommuteBuddy is closed in the background.
+                stop—even when {BRAND.name} is closed in the background.
               </p>
             </div>
           </div>
@@ -361,70 +351,62 @@ export default function NotificationsPage() {
 
         {/* Permission state-specific guidance & controls */}
         {isUnsupported ? (
-          <div className="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4 text-sm text-slate-600 dark:text-slate-300 flex items-start gap-3">
-            <Info className="w-5 h-5 text-slate-500 shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="rounded-xl bg-[#1A1527] border border-dashed border-[rgba(168,85,247,0.3)] p-4 text-sm text-[#F5F0FF]/75 flex items-start gap-3">
+            <Info className="w-5 h-5 text-[#C084FC] shrink-0 mt-0.5" aria-hidden="true" />
             <div>
-              <p className="font-semibold text-slate-900 dark:text-white">
+              <p className="font-semibold text-[#F5F0FF]">
                 Web Push is not supported in this browser
               </p>
-              <p className="mt-0.5 text-xs sm:text-sm">
-                You will still receive live in-app notifications below while CommuteBuddy is open.
+              <p className="mt-0.5 text-xs sm:text-sm text-[#F5F0FF]/70">
+                You will still receive live in-app notifications below while {BRAND.name} is open.
               </p>
             </div>
           </div>
         ) : isDenied ? (
-          <div className="rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800 p-4 text-xs sm:text-sm text-orange-900 dark:text-orange-200 space-y-2">
+          <div className="rounded-xl bg-[#231C33] border-2 border-[#C084FC] p-4 text-xs sm:text-sm text-[#F5F0FF] space-y-2 shadow-[0_0_24px_-8px_rgba(168,85,247,0.6)]">
             <p className="font-semibold flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <AlertCircle className="w-4 h-4 text-[#C084FC] shrink-0" aria-hidden="true" />
               <span>Notifications are currently blocked by your browser</span>
             </p>
-            <p className="text-orange-800 dark:text-orange-300 leading-relaxed">
+            <p className="text-[#F5F0FF]/80 leading-relaxed">
               To re-enable alerts: click the lock/site-settings icon in your browser&apos;s address
               bar, change <strong>Notifications</strong> from Block to <strong>Allow</strong>, and
               reload this page. (On Safari iOS/macOS, open Settings → Websites → Notifications.)
             </p>
           </div>
         ) : !isGranted ? (
-          <div className="rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-700 dark:text-slate-200">
-              <ShieldCheck
-                className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5"
-                aria-hidden="true"
-              />
+          <div className="rounded-xl bg-[#1A1527] border border-[rgba(168,85,247,0.34)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-2.5 text-xs sm:text-sm text-[#F5F0FF]/80">
+              <ShieldCheck className="w-5 h-5 text-[#C084FC] shrink-0 mt-0.5" aria-hidden="true" />
               <div>
-                <p className="font-semibold text-slate-900 dark:text-white">
-                  Why we ask for permission
-                </p>
-                <p className="mt-0.5 text-slate-600 dark:text-slate-300">
+                <p className="font-semibold text-[#F5F0FF]">Why we ask for permission</p>
+                <p className="mt-0.5 text-[#F5F0FF]/70">
                   Only bus arrival, delay, and service alerts are sent—no spam. You can turn them
                   off anytime.
                 </p>
               </div>
             </div>
 
-            <button
+            <Button
               type="button"
-              disabled={pushBusy}
+              variant="primary"
+              loading={pushBusy}
               onClick={handleEnableAlerts}
-              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0"
+              leftIcon={<Bell className="w-4 h-4" aria-hidden="true" />}
+              className="whitespace-nowrap shrink-0"
             >
-              {pushBusy ? (
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Bell className="w-4 h-4" aria-hidden="true" />
-              )}
-              <span>Enable Alerts</span>
-            </button>
+              Enable Alerts
+            </Button>
           </div>
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 p-4">
-            <div className="text-xs sm:text-sm text-emerald-900 dark:text-emerald-200">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#1A1527] border border-[#A855F7]/50 p-4 shadow-[0_0_24px_-10px_rgba(168,85,247,0.45)]">
+            <div className="text-xs sm:text-sm text-[#F5F0FF]">
               <p className="font-semibold">
                 {hasSubscription && pushEnv.isSupabaseConfigured
                   ? 'Background Web Push active on this device'
                   : 'Notification permission granted on this device'}
               </p>
-              <p className="text-emerald-800 dark:text-emerald-300 mt-0.5">
+              <p className="text-[#F5F0FF]/70 mt-0.5">
                 {!pushEnv.hasVapidKey || !pushEnv.isSupabaseConfigured
                   ? 'Running in Demo mode — configure VITE_VAPID_PUBLIC_KEY & Supabase for background push.'
                   : 'Push alerts are delivered via Service Worker even when the tab is closed.'}
@@ -432,38 +414,37 @@ export default function NotificationsPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <button
+              <Button
                 type="button"
+                size="sm"
+                variant="primary"
                 onClick={handleSendTestAlert}
-                className="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors"
+                leftIcon={<BellRing className="w-4 h-4" aria-hidden="true" />}
               >
-                <BellRing className="w-4 h-4" aria-hidden="true" />
-                <span>Send Test Alert</span>
-              </button>
+                Send Test Alert
+              </Button>
 
-              <button
+              <Button
                 type="button"
-                disabled={pushBusy}
+                size="sm"
+                variant="secondary"
+                loading={pushBusy}
                 onClick={handleDisableAlerts}
-                className="min-h-[40px] px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 transition-colors"
+                leftIcon={<BellOff className="w-4 h-4" aria-hidden="true" />}
               >
-                <BellOff className="w-4 h-4" aria-hidden="true" />
-                <span>Disable Alerts</span>
-              </button>
+                Disable Alerts
+              </Button>
             </div>
           </div>
         )}
 
         {/* iPhone / iOS Home Screen note */}
-        <div className="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3.5 flex items-start gap-2.5 text-xs text-slate-600 dark:text-slate-300">
-          <Smartphone
-            className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5"
-            aria-hidden="true"
-          />
+        <div className="rounded-xl bg-[#0B0912]/70 border border-[rgba(168,85,247,0.18)] p-3.5 flex items-start gap-2.5 text-xs text-[#F5F0FF]/70">
+          <Smartphone className="w-4 h-4 text-[#C084FC] shrink-0 mt-0.5" aria-hidden="true" />
           <p>
-            <strong className="text-slate-800 dark:text-slate-100">iPhone users:</strong> Push
-            notifications on iOS only work when CommuteBuddy is added to your Home Screen as an
-            installed web app (iOS 16.4+). Tap Share → Add to Home Screen in Safari.
+            <strong className="text-[#F5F0FF]">iPhone users:</strong> Push notifications on iOS only
+            work when {BRAND.name} is added to your Home Screen as an installed web app (iOS 16.4+).
+            Tap Share → Add to Home Screen in Safari.
           </p>
         </div>
 
@@ -471,50 +452,43 @@ export default function NotificationsPage() {
         {isSupabaseConfigured && !supabaseSession && (
           <form
             onSubmit={handleSupabaseSignIn}
-            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4 space-y-3"
+            className="rounded-xl border border-[rgba(168,85,247,0.25)] bg-[#1A1527]/70 p-4 space-y-3"
           >
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
-              <Radio className="w-4 h-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#F5F0FF]">
+              <Radio className="w-4 h-4 text-[#C084FC]" aria-hidden="true" />
               <span>Connect Supabase Account to sync push subscriptions &amp; alert schedules</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <input
+              <Input
                 type="email"
                 placeholder="Supabase email"
                 value={supaForm.email}
                 onChange={(e) => setSupaForm((p) => ({ ...p, email: e.target.value }))}
-                className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm"
               />
-              <input
+              <Input
                 type="password"
                 placeholder="Password"
                 value={supaForm.password}
                 onChange={(e) => setSupaForm((p) => ({ ...p, password: e.target.value }))}
-                className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm"
               />
-              <button
-                type="submit"
-                disabled={supaAuthBusy}
-                className="min-h-[40px] px-4 py-1.5 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs sm:text-sm font-semibold"
-              >
+              <Button type="submit" variant="secondary" loading={supaAuthBusy}>
                 {supaAuthBusy ? 'Connecting...' : 'Sync Account'}
-              </button>
+              </Button>
             </div>
-            {supaAuthMsg && (
-              <p className="text-xs text-slate-600 dark:text-slate-300">{supaAuthMsg}</p>
-            )}
+            {supaAuthMsg && <p className="text-xs text-[#C084FC]">{supaAuthMsg}</p>}
           </form>
         )}
 
-        {pushFeedback && (
-          <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
-            {pushFeedback}
+        {pushFeedback && <p className="text-xs font-medium text-[#C084FC]">{pushFeedback}</p>}
+        {pushError && (
+          <p
+            role="alert"
+            className="rounded-xl border border-[#C084FC]/60 bg-[#231C33] px-3.5 py-2 text-xs font-medium text-[#F5F0FF]"
+          >
+            {pushError}
           </p>
         )}
-        {pushError && (
-          <p className="text-xs font-medium text-red-600 dark:text-red-400">{pushError}</p>
-        )}
-      </section>
+      </Card>
 
       {/* 2. Scheduled Bus Alerts (tracked_trips) */}
       <section aria-labelledby="scheduled-alerts-heading" className="space-y-4">
@@ -522,75 +496,57 @@ export default function NotificationsPage() {
           <div>
             <h3
               id="scheduled-alerts-heading"
-              className="font-display text-lg font-bold text-slate-900 dark:text-white"
+              className="font-display text-lg sm:text-xl font-bold text-[#F5F0FF]"
             >
               Scheduled Bus Alerts
             </h3>
-            <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+            <p className="mt-0.5 text-sm text-[#F5F0FF]/65">
               Automatically watch your regular buses during your commute window.
             </p>
           </div>
-          <button
+          <Button
             type="button"
+            size="sm"
+            variant={showAddTrip ? 'secondary' : 'primary'}
             onClick={() => setShowAddTrip((v) => !v)}
-            className="min-h-[42px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors"
+            leftIcon={<Plus className="w-4 h-4" aria-hidden="true" />}
           >
-            <Plus className="w-4 h-4" aria-hidden="true" />
-            <span>{showAddTrip ? 'Cancel' : 'Add Bus Alert'}</span>
-          </button>
+            {showAddTrip ? 'Cancel' : 'Add Bus Alert'}
+          </Button>
         </div>
 
         {showAddTrip && (
-          <form
-            onSubmit={handleCreateTrip}
-            className="bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-900 rounded-2xl p-5 space-y-4"
-          >
+          <Card variant="elevated" as="form" onSubmit={handleCreateTrip} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label
-                  htmlFor="trip-bus"
-                  className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5"
-                >
-                  Bus Route
-                </label>
-                <select
-                  id="trip-bus"
-                  value={newTrip.busId}
-                  onChange={(e) => setNewTrip((p) => ({ ...p, busId: e.target.value }))}
-                  className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
-                >
-                  {dbBuses.map((bus) => (
-                    <option key={bus.id} value={bus.id}>
-                      {bus.bus_number}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <Select
+                id="trip-bus"
+                label="Bus Route"
+                value={newTrip.busId}
+                onChange={(e) => setNewTrip((p) => ({ ...p, busId: e.target.value }))}
+              >
+                {dbBuses.map((bus) => (
+                  <option key={bus.id} value={bus.id}>
+                    {bus.bus_number}
+                  </option>
+                ))}
+              </Select>
 
-              <div>
-                <label
-                  htmlFor="trip-stop"
-                  className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5"
-                >
-                  Boarding Stop
-                </label>
-                <select
-                  id="trip-stop"
-                  value={newTrip.stopId}
-                  onChange={(e) => setNewTrip((p) => ({ ...p, stopId: e.target.value }))}
-                  className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
-                >
-                  {dbStops.map((stop) => (
-                    <option key={stop.id} value={stop.id}>
-                      {stop.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <Select
+                id="trip-stop"
+                label="Boarding Stop"
+                value={newTrip.stopId}
+                onChange={(e) => setNewTrip((p) => ({ ...p, stopId: e.target.value }))}
+              >
+                {dbStops.map((stop) => (
+                  <option key={stop.id} value={stop.id}>
+                    {stop.name}
+                  </option>
+                ))}
+              </Select>
             </div>
 
             <div>
-              <span className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">
+              <span className="block text-xs font-semibold uppercase tracking-wider text-[#F5F0FF]/70 mb-2">
                 Active Days
               </span>
               <div className="flex flex-wrap gap-2">
@@ -602,10 +558,10 @@ export default function NotificationsPage() {
                       type="button"
                       onClick={() => toggleNewTripDay(item.day)}
                       aria-pressed={selected}
-                      className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+                      className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
                         selected
-                          ? 'bg-blue-600 border-blue-600 text-white'
-                          : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+                          ? 'bg-gradient-to-br from-[#A855F7] to-[#C084FC] border-[#C084FC] text-[#0B0912] font-bold'
+                          : 'bg-[#120F1C] border-[rgba(168,85,247,0.24)] text-[#F5F0FF]/80 hover:border-[#C084FC]/60'
                       }`}
                     >
                       {item.short}
@@ -616,52 +572,38 @@ export default function NotificationsPage() {
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label
-                  htmlFor="trip-start"
-                  className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5"
-                >
-                  Alert Window Start
-                </label>
-                <input
-                  id="trip-start"
-                  type="time"
-                  value={newTrip.windowStart}
-                  onChange={(e) => setNewTrip((p) => ({ ...p, windowStart: e.target.value }))}
-                  className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="trip-end"
-                  className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5"
-                >
-                  Alert Window End
-                </label>
-                <input
-                  id="trip-end"
-                  type="time"
-                  value={newTrip.windowEnd}
-                  onChange={(e) => setNewTrip((p) => ({ ...p, windowEnd: e.target.value }))}
-                  className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
-                />
-              </div>
+              <Input
+                id="trip-start"
+                label="Alert Window Start"
+                type="time"
+                value={newTrip.windowStart}
+                onChange={(e) => setNewTrip((p) => ({ ...p, windowStart: e.target.value }))}
+              />
+              <Input
+                id="trip-end"
+                label="Alert Window End"
+                type="time"
+                value={newTrip.windowEnd}
+                onChange={(e) => setNewTrip((p) => ({ ...p, windowEnd: e.target.value }))}
+              />
             </div>
 
             {tripError && (
-              <p className="text-xs font-medium text-red-600 dark:text-red-400">{tripError}</p>
+              <p
+                role="alert"
+                className="rounded-xl border border-[#C084FC]/60 bg-[#231C33] px-3.5 py-2 text-xs font-medium text-[#F5F0FF]"
+              >
+                {tripError}
+              </p>
             )}
 
-            <button
-              type="submit"
-              className="min-h-[42px] px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors"
-            >
+            <Button type="submit" variant="primary">
               Save Bus Alert
-            </button>
-          </form>
+            </Button>
+          </Card>
         )}
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl divide-y divide-slate-100 dark:divide-slate-800">
+        <Card padding="p-0" className="divide-y divide-[rgba(168,85,247,0.14)] overflow-hidden">
           {trackedTrips.length > 0 ? (
             trackedTrips.map((trip) => {
               const dayNames = weekdayLabels
@@ -671,19 +613,19 @@ export default function NotificationsPage() {
               return (
                 <div
                   key={trip.id}
-                  className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4"
+                  className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 hover:bg-[#1A1527]/50 transition-colors"
                 >
                   <div className="space-y-1 min-w-0">
-                    <p className="text-sm sm:text-base font-semibold text-slate-900 dark:text-white">
+                    <p className="text-sm sm:text-base font-semibold text-[#F5F0FF]">
                       {trip.busNumber} at {trip.stopName}
                     </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-3">
+                    <p className="text-xs text-[#F5F0FF]/65 flex flex-wrap items-center gap-3">
                       <span className="inline-flex items-center gap-1">
-                        <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
+                        <Calendar className="w-3.5 h-3.5 text-[#C084FC]" aria-hidden="true" />
                         <span>{dayNames || 'No days selected'}</span>
                       </span>
                       <span className="inline-flex items-center gap-1 font-mono-tabular">
-                        <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                        <Clock className="w-3.5 h-3.5 text-[#C084FC]" aria-hidden="true" />
                         <span>
                           {trip.windowStart} – {trip.windowEnd}
                         </span>
@@ -692,29 +634,17 @@ export default function NotificationsPage() {
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={trip.isActive}
-                      aria-label={`Toggle alert for ${trip.busNumber} at ${trip.stopName}`}
-                      onClick={() => toggleTrackedTrip(trip.id)}
-                      className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
-                        trip.isActive ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'
-                      }`}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-sm transition-transform ${
-                          trip.isActive ? 'translate-x-5' : 'translate-x-0'
-                        }`}
-                      />
-                    </button>
+                    <Switch
+                      checked={trip.isActive}
+                      onChange={() => toggleTrackedTrip(trip.id)}
+                      ariaLabel={`Toggle alert for ${trip.busNumber} at ${trip.stopName}`}
+                    />
 
                     <button
                       type="button"
                       onClick={() => removeTrackedTrip(trip.id)}
                       aria-label={`Delete alert for ${trip.busNumber}`}
-                      className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
+                      className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl border border-[rgba(168,85,247,0.22)] bg-[#1A1527] text-[#F5F0FF]/65 hover:text-[#F5F0FF] hover:border-[#C084FC] transition-colors cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -723,12 +653,12 @@ export default function NotificationsPage() {
               );
             })
           ) : (
-            <div className="p-6 text-center text-sm text-slate-500 dark:text-slate-400">
+            <div className="p-6 text-center text-sm text-[#F5F0FF]/65">
               No scheduled bus alerts yet. Add one above to get notified automatically before your
               bus arrives.
             </div>
           )}
-        </div>
+        </Card>
       </section>
 
       {/* 3. Notifications Feed */}
@@ -737,11 +667,11 @@ export default function NotificationsPage() {
           <div>
             <h2
               id="notifications-feed-heading"
-              className="font-display text-2xl font-bold text-slate-900 dark:text-white"
+              className="font-display text-2xl font-bold text-[#F5F0FF]"
             >
               Notifications
             </h2>
-            <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+            <p className="mt-0.5 text-sm text-[#F5F0FF]/65">
               {unreadCount > 0
                 ? `${unreadCount} unread bus alerts`
                 : 'You are all caught up on commute alerts'}
@@ -750,30 +680,32 @@ export default function NotificationsPage() {
 
           {notifications.length > 0 && (
             <div className="flex items-center gap-2">
-              <button
+              <Button
                 type="button"
+                size="sm"
+                variant="secondary"
                 onClick={markAllNotificationsRead}
                 disabled={unreadCount === 0}
-                className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 transition-colors"
+                leftIcon={<CheckCheck className="w-4 h-4" aria-hidden="true" />}
               >
-                <CheckCheck className="w-4 h-4" aria-hidden="true" />
-                <span>Mark all read</span>
-              </button>
+                Mark all read
+              </Button>
               {!supabaseSession && (
-                <button
+                <Button
                   type="button"
+                  size="sm"
+                  variant="danger"
                   onClick={clearAllNotifications}
-                  className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-red-50 dark:hover:bg-red-950/40 text-xs sm:text-sm font-medium text-red-600 dark:text-red-400 inline-flex items-center gap-1.5 transition-colors"
+                  leftIcon={<Trash2 className="w-4 h-4" aria-hidden="true" />}
                 >
-                  <Trash2 className="w-4 h-4" aria-hidden="true" />
-                  <span>Clear all</span>
-                </button>
+                  Clear all
+                </Button>
               )}
             </div>
           )}
         </div>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden divide-y divide-slate-100 dark:divide-slate-800">
+        <Card padding="p-0" className="overflow-hidden divide-y divide-[rgba(168,85,247,0.14)]">
           {notifications.length > 0 ? (
             notifications.map((item) => (
               <NotificationItem
@@ -783,19 +715,14 @@ export default function NotificationsPage() {
               />
             ))
           ) : (
-            <div className="p-10 text-center">
-              <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center mx-auto">
-                <BellOff className="w-6 h-6" aria-hidden="true" />
-              </div>
-              <h3 className="mt-3 font-display text-base font-bold text-slate-900 dark:text-white">
-                No notifications right now
-              </h3>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
-                When Bus 56 approaches your stop or experiences a delay, alerts will appear here.
-              </p>
-            </div>
+            <EmptyState
+              icon={<BellOff className="w-6 h-6" aria-hidden="true" />}
+              title="No notifications right now"
+              description="When Bus 56 approaches your stop or experiences a delay, alerts will appear here."
+              className="border-0 rounded-none"
+            />
           )}
-        </div>
+        </Card>
       </section>
 
       {/* 4. Alert Settings & Quiet Hours */}
@@ -803,113 +730,73 @@ export default function NotificationsPage() {
         <div>
           <h3
             id="alert-settings-heading"
-            className="font-display text-lg font-bold text-slate-900 dark:text-white"
+            className="font-display text-lg sm:text-xl font-bold text-[#F5F0FF]"
           >
             Alert Settings &amp; Quiet Hours
           </h3>
-          <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-0.5 text-sm text-[#F5F0FF]/65">
             Choose which bus arrival alerts to receive and when to pause notifications.
           </p>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl divide-y divide-slate-100 dark:divide-slate-800">
+        <Card padding="p-0" className="divide-y divide-[rgba(168,85,247,0.14)] overflow-hidden">
           {alertSettingItems.map((setting) => {
-            const enabled = notificationPrefs[setting.key];
+            const enabled = Boolean(notificationPrefs[setting.key]);
             return (
-              <div key={setting.key} className="flex items-center justify-between gap-4 p-4 sm:p-5">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                    {setting.label}
-                  </p>
-                  <p className="mt-0.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                    {setting.description}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={enabled}
-                  aria-label={setting.label}
-                  onClick={() => toggleNotificationPref(setting.key)}
-                  className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 ${
-                    enabled ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'
-                  }`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-sm transition-transform ${
-                      enabled ? 'translate-x-5' : 'translate-x-0'
-                    }`}
-                  />
-                </button>
+              <div key={setting.key} className="p-4 sm:p-5">
+                <Switch
+                  checked={enabled}
+                  onChange={() => toggleNotificationPref(setting.key)}
+                  label={setting.label}
+                  description={setting.description}
+                  ariaLabel={setting.label}
+                />
               </div>
             );
           })}
 
           {/* Quiet Hours */}
-          <form onSubmit={handleSaveQuietHours} className="p-4 sm:p-5 space-y-3">
+          <form onSubmit={handleSaveQuietHours} className="p-4 sm:p-5 space-y-3 bg-[#1A1527]/40">
             <div className="flex items-center gap-2">
-              <Moon className="w-4 h-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">Quiet Hours</p>
+              <Moon className="w-4 h-4 text-[#C084FC]" aria-hidden="true" />
+              <p className="text-sm font-semibold text-[#F5F0FF]">Quiet Hours</p>
             </div>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            <p className="text-xs sm:text-sm text-[#F5F0FF]/65">
               Pause push notifications automatically during this time window.
             </p>
             <div className="flex flex-wrap items-end gap-3">
-              <div>
-                <label
-                  htmlFor="quiet-start"
-                  className="block text-xs text-slate-500 dark:text-slate-400 mb-1"
-                >
-                  From
-                </label>
-                <input
-                  id="quiet-start"
-                  type="time"
-                  value={quietDraft.start}
-                  onChange={(e) => setQuietDraft((p) => ({ ...p, start: e.target.value }))}
-                  className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="quiet-end"
-                  className="block text-xs text-slate-500 dark:text-slate-400 mb-1"
-                >
-                  To
-                </label>
-                <input
-                  id="quiet-end"
-                  type="time"
-                  value={quietDraft.end}
-                  onChange={(e) => setQuietDraft((p) => ({ ...p, end: e.target.value }))}
-                  className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
-                />
-              </div>
-              <button
-                type="submit"
-                className="min-h-[40px] px-4 py-1.5 rounded-xl bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold transition-colors"
-              >
+              <Input
+                id="quiet-start"
+                label="From"
+                type="time"
+                value={quietDraft.start}
+                onChange={(e) => setQuietDraft((p) => ({ ...p, start: e.target.value }))}
+              />
+              <Input
+                id="quiet-end"
+                label="To"
+                type="time"
+                value={quietDraft.end}
+                onChange={(e) => setQuietDraft((p) => ({ ...p, end: e.target.value }))}
+              />
+              <Button type="submit" variant="primary" size="sm" className="min-h-[44px]">
                 Save Quiet Hours
-              </button>
+              </Button>
               {(quietDraft.start || quietDraft.end) && (
-                <button
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="sm"
                   onClick={handleClearQuietHours}
-                  className="min-h-[40px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                  className="min-h-[44px]"
                 >
                   Clear
-                </button>
+                </Button>
               )}
             </div>
-            {quietSavedMsg && (
-              <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                {quietSavedMsg}
-              </p>
-            )}
+            {quietSavedMsg && <p className="text-xs font-medium text-[#C084FC]">{quietSavedMsg}</p>}
           </form>
-        </div>
+        </Card>
       </section>
     </div>
   );

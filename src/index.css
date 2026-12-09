@@ -1,18 +1,22 @@
+@import './styles/tokens.css';
 @import 'tailwindcss';
 @import 'leaflet/dist/leaflet.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
-  :root {
-    --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  html {
+    color-scheme: dark;
+    background-color: var(--cb-bg-base);
+    color: var(--cb-text-primary);
   }
 
   body {
     font-family: var(--font-sans);
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    background-color: var(--cb-bg-base);
+    color: var(--cb-text-primary);
+    overflow-x: hidden;
   }
 
   h1,
@@ -29,8 +33,13 @@
   select:focus-visible,
   textarea:focus-visible,
   [tabindex]:focus-visible {
-    outline: 2px solid #2563eb;
+    outline: 2px solid var(--cb-accent-soft);
     outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: rgba(168, 85, 247, 0.35);
+    color: #f5f0ff;
   }
 }
 
@@ -47,14 +56,79 @@
   text-wrap: balance;
 }
 
-/* Leaflet map container integration */
+.cb-glass {
+  background: var(--cb-surface-glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--cb-border-subtle);
+}
+
+.cb-trail-gradient {
+  background: var(--cb-trail-gradient);
+}
+
+.cb-ambient-glow {
+  background-image: var(--cb-radial-ambient);
+}
+
+.cb-beacon-dot {
+  animation: cb-beacon-pulse 2.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.cb-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(26, 21, 39, 0.7) 0%,
+    rgba(168, 85, 247, 0.16) 50%,
+    rgba(26, 21, 39, 0.7) 100%
+  );
+  background-size: 200% 100%;
+  animation: cb-shimmer 1.8s ease-in-out infinite;
+}
+
+/* Leaflet map dark purple integration */
 .leaflet-container {
   font-family: var(--font-sans);
+  background-color: #0b0912;
+  color: #f5f0ff;
   z-index: 10;
 }
 
-.dark .leaflet-tile-pane {
-  filter: brightness(0.85) contrast(1.05);
+.leaflet-tile-pane {
+  filter: invert(93%) hue-rotate(232deg) brightness(0.84) contrast(1.04) saturate(0.55);
+}
+
+.leaflet-control-zoom a {
+  background-color: #120f1c !important;
+  color: #f5f0ff !important;
+  border-color: rgba(168, 85, 247, 0.28) !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background-color: #231c33 !important;
+  color: #c084fc !important;
+}
+
+.leaflet-control-attribution {
+  background-color: rgba(11, 9, 18, 0.86) !important;
+  color: rgba(245, 240, 255, 0.7) !important;
+  border-top-left-radius: 0.5rem;
+}
+
+.leaflet-control-attribution a {
+  color: #c084fc !important;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background-color: #120f1c !important;
+  color: #f5f0ff !important;
+  border: 1px solid rgba(168, 85, 247, 0.35);
+  box-shadow: 0 12px 32px rgba(5, 3, 10, 0.9) !important;
+}
+
+.leaflet-popup-close-button {
+  color: #c084fc !important;
 }
 
 .custom-bus-marker,
