@@ -6,7 +6,8 @@ import { useApp } from '../context/AppContext';
 import { demoUser } from '../data/demoData';
 
 const env = (typeof import.meta !== 'undefined' && import.meta.env) || {};
-const GOOGLE_AUTH_ENABLED = env.VITE_GOOGLE_AUTH_ENABLED === 'true';
+const GOOGLE_AUTH_ENABLED =
+  env.VITE_GOOGLE_AUTH_ENABLED === 'true' || env.VITE_GOOGLE_AUTH_ENABLE === 'true';
 
 export default function LoginPage() {
   const { login, enterDemoMode, signInWithGoogle, isDemoMode } = useApp();
@@ -214,6 +215,17 @@ export default function LoginPage() {
                 Driver GPS Sharing
               </Link>
             </p>
+            <div className="flex items-center justify-center gap-4 text-[11px] text-slate-400 pt-1">
+              <Link to="/privacy" className="hover:text-slate-600 dark:hover:text-slate-300">
+                Privacy
+              </Link>
+              <Link to="/terms" className="hover:text-slate-600 dark:hover:text-slate-300">
+                Terms
+              </Link>
+              <Link to="/contact" className="hover:text-slate-600 dark:hover:text-slate-300">
+                Contact
+              </Link>
+            </div>
           </div>
         </div>
       </main>

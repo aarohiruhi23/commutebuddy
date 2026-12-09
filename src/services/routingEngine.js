@@ -36,10 +36,7 @@ export function haversineDistanceM(lat1, lng1, lat2, lng2) {
   const dLng = toRad(lng2 - lng1);
   const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(toRad(lat1)) *
-      Math.cos(toRad(lat2)) *
-      Math.sin(dLng / 2) *
-      Math.sin(dLng / 2);
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return Math.round(R * c);
 }
@@ -125,7 +122,7 @@ function buildRideLeg(route, startIdx, endIdx, stopsById) {
     );
   }
 
-  const travelMin = ((rideDistanceM / 1000) / route.avgSpeedKmh) * 60;
+  const travelMin = (rideDistanceM / 1000 / route.avgSpeedKmh) * 60;
   const waitMin = route.frequencyMin / 2;
   const durationMin = Math.max(2, Math.round(travelMin + waitMin));
 
@@ -181,13 +178,7 @@ function findAccessStopsWithFallback(stops, point) {
 /**
  * Generates candidate journeys using BFS over transit routes up to MAX_TRANSFERS (2).
  */
-export function findJourneys({
-  dataset,
-  from,
-  to,
-  departAt = null,
-  preferences = {},
-}) {
+export function findJourneys({ dataset, from, to, departAt = null, preferences = {} }) {
   if (!from || !to || from.lat == null || from.lng == null || to.lat == null || to.lng == null) {
     return [];
   }
@@ -272,7 +263,9 @@ export function findJourneys({
         const legs = [];
 
         if (originWalkM > 25) {
-          legs.push(buildWalkLeg(from, originWalkStop(priorLegs, boardStop), originWalkM, 'Walk to stop'));
+          legs.push(
+            buildWalkLeg(from, originWalkStop(priorLegs, boardStop), originWalkM, 'Walk to stop')
+          );
         }
 
         legs.push(...priorLegs, rideLeg);
@@ -302,7 +295,10 @@ export function findJourneys({
         // Same-stop transfers
         const sameStopRoutes = graph.routesAtStop
           .get(alightStopId)
-          .filter(({ route: nextRoute }) => !usedRouteIds.has(nextRoute.id) && allowedModes.has(nextRoute.mode));
+          .filter(
+            ({ route: nextRoute }) =>
+              !usedRouteIds.has(nextRoute.id) && allowedModes.has(nextRoute.mode)
+          );
 
         sameStopRoutes.forEach(({ route: nextRoute, stopIndex: nextIdx }) => {
           const nextUsed = new Set(usedRouteIds);
@@ -323,7 +319,10 @@ export function findJourneys({
         nearbyTransfers.forEach(({ stop: walkToStop, distanceM: walkDistM }) => {
           const nextStopRoutes = graph.routesAtStop
             .get(walkToStop.id)
-            .filter(({ route: nextRoute }) => !usedRouteIds.has(nextRoute.id) && allowedModes.has(nextRoute.mode));
+            .filter(
+              ({ route: nextRoute }) =>
+                !usedRouteIds.has(nextRoute.id) && allowedModes.has(nextRoute.mode)
+            );
 
           nextStopRoutes.forEach(({ route: nextRoute, stopIndex: nextIdx }) => {
             const nextUsed = new Set(usedRouteIds);
@@ -356,10 +355,11 @@ export function findJourneys({
   // Deduplicate by route sequence (keep best per route-chain signature so user gets diverse options!)
   const byRouteChain = new Map();
   candidateJourneys.forEach((journey) => {
-    const chainKey = journey.legs
-      .filter((l) => l.mode !== 'walk')
-      .map((l) => l.routeName)
-      .join(' > ') || 'Direct Walk';
+    const chainKey =
+      journey.legs
+        .filter((l) => l.mode !== 'walk')
+        .map((l) => l.routeName)
+        .join(' > ') || 'Direct Walk';
     const existing = byRouteChain.get(chainKey);
     if (!existing || scoreForSort(journey, sortBy) < scoreForSort(existing, sortBy)) {
       byRouteChain.set(chainKey, journey);
@@ -371,10 +371,12 @@ export function findJourneys({
 
   return uniqueJourneys.slice(0, 5).map((j, index) => ({
     ...j,
-    id: `journey_${index + 1}_${j.legs
-      .filter((l) => l.mode !== 'walk')
-      .map((l) => l.routeName.replace(/\s+/g, ''))
-      .join('_') || 'walk'}`,
+    id: `journey_${index + 1}_${
+      j.legs
+        .filter((l) => l.mode !== 'walk')
+        .map((l) => l.routeName.replace(/\s+/g, ''))
+        .join('_') || 'walk'
+    }`,
   }));
 }
 

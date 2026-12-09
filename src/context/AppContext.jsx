@@ -251,9 +251,7 @@ export function AppProvider({ children }) {
   const communityChannelRef = useRef(null);
 
   const isDemoMode = !isSupabaseConfigured;
-  const isAuthenticated = isSupabaseConfigured
-    ? Boolean(supabaseSession?.user)
-    : demoAuthenticated;
+  const isAuthenticated = isSupabaseConfigured ? Boolean(supabaseSession?.user) : demoAuthenticated;
   const emailVerified = isSupabaseConfigured
     ? Boolean(supabaseSession?.user?.email_confirmed_at)
     : true;
@@ -345,20 +343,12 @@ export function AppProvider({ children }) {
 
     const channel = supabase
       .channel('community-updates-feed')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'community_reports' },
-        () => {
-          loadCommunity();
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'disruptions' },
-        () => {
-          loadCommunity();
-        }
-      )
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'community_reports' }, () => {
+        loadCommunity();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'disruptions' }, () => {
+        loadCommunity();
+      })
       .subscribe();
 
     communityChannelRef.current = channel;
@@ -667,8 +657,12 @@ export function AppProvider({ children }) {
       setUser((prev) => ({
         ...prev,
         ...(updates.name !== undefined ? { name: saved?.full_name || updates.name } : {}),
-        ...(updates.homeArea !== undefined ? { homeArea: saved?.home_area || updates.homeArea } : {}),
-        ...(updates.avatarUrl !== undefined ? { avatarUrl: saved?.avatar_url || updates.avatarUrl } : {}),
+        ...(updates.homeArea !== undefined
+          ? { homeArea: saved?.home_area || updates.homeArea }
+          : {}),
+        ...(updates.avatarUrl !== undefined
+          ? { avatarUrl: saved?.avatar_url || updates.avatarUrl }
+          : {}),
       }));
       return saved;
     }
@@ -772,9 +766,7 @@ export function AppProvider({ children }) {
   };
 
   const markNotificationRead = async (id) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
-    );
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
     const supaUserId = supabaseSession?.user?.id;
     if (supaUserId) {
       try {
@@ -945,7 +937,8 @@ export function AppProvider({ children }) {
       busNumber: payload.busNumber || 'Bus 56',
       stopName: payload.stopName || 'Salkia School Road',
       reportType: payload.reportType,
-      crowdLevel: payload.reportType === 'overcrowded' ? payload.crowdLevel || 'standing_room' : null,
+      crowdLevel:
+        payload.reportType === 'overcrowded' ? payload.crowdLevel || 'standing_room' : null,
       note: payload.note?.trim().slice(0, 200) || '',
       latitude: payload.latitude ?? null,
       longitude: payload.longitude ?? null,
@@ -986,9 +979,7 @@ export function AppProvider({ children }) {
               ...r,
               reportType: updates.reportType,
               crowdLevel:
-                updates.reportType === 'overcrowded'
-                  ? updates.crowdLevel || 'standing_room'
-                  : null,
+                updates.reportType === 'overcrowded' ? updates.crowdLevel || 'standing_room' : null,
               note: updates.note?.trim().slice(0, 200) || '',
             }
           : r

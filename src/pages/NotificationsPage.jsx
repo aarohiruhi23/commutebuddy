@@ -391,8 +391,8 @@ export default function NotificationsPage() {
                   Why we ask for permission
                 </p>
                 <p className="mt-0.5 text-slate-600 dark:text-slate-300">
-                  Only bus arrival, delay, and service alerts are sent—no spam. You can turn them off
-                  anytime.
+                  Only bus arrival, delay, and service alerts are sent—no spam. You can turn them
+                  off anytime.
                 </p>
               </div>
             </div>
@@ -811,10 +811,7 @@ export default function NotificationsPage() {
           {alertSettingItems.map((setting) => {
             const enabled = notificationPrefs[setting.key];
             return (
-              <div
-                key={setting.key}
-                className="flex items-center justify-between gap-4 p-4 sm:p-5"
-              >
+              <div key={setting.key} className="flex items-center justify-between gap-4 p-4 sm:p-5">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-slate-900 dark:text-white">
                     {setting.label}

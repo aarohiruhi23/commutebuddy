@@ -31,7 +31,10 @@ export default function PWAInstallButton({ variant = 'button', className = '' })
           onClick={() => setShowIOSModal(true)}
           className={`min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap ${className}`}
         >
-          <Smartphone className="w-4 h-4 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+          <Smartphone
+            className="w-4 h-4 shrink-0 text-blue-600 dark:text-blue-400"
+            aria-hidden="true"
+          />
           <span>Add to Home Screen</span>
         </button>
 
@@ -63,7 +66,8 @@ export default function PWAInstallButton({ variant = 'button', className = '' })
                 <li className="flex items-start gap-2">
                   <span className="font-bold text-blue-600 dark:text-blue-400">1.</span>
                   <span>
-                    Tap the <Share className="w-4 h-4 inline mx-0.5 text-blue-600" aria-hidden="true" />{' '}
+                    Tap the{' '}
+                    <Share className="w-4 h-4 inline mx-0.5 text-blue-600" aria-hidden="true" />{' '}
                     <strong>Share</strong> button in Safari&apos;s toolbar.
                   </span>
                 </li>

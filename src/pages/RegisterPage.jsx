@@ -5,7 +5,8 @@ import { PublicNavbar } from '../components/Navbar';
 import { useApp } from '../context/AppContext';
 
 const env = (typeof import.meta !== 'undefined' && import.meta.env) || {};
-const GOOGLE_AUTH_ENABLED = env.VITE_GOOGLE_AUTH_ENABLED === 'true';
+const GOOGLE_AUTH_ENABLED =
+  env.VITE_GOOGLE_AUTH_ENABLED === 'true' || env.VITE_GOOGLE_AUTH_ENABLE === 'true';
 
 export default function RegisterPage() {
   const { register, signInWithGoogle, isDemoMode } = useApp();
@@ -249,6 +250,20 @@ export default function RegisterPage() {
             >
               Log in
             </Link>
+          </p>
+          <p className="mt-3 text-center text-[11px] text-slate-500 dark:text-slate-400">
+            By signing up, you agree to our{' '}
+            <Link to="/terms" className="underline hover:text-slate-700 dark:hover:text-slate-200">
+              Terms
+            </Link>{' '}
+            and{' '}
+            <Link
+              to="/privacy"
+              className="underline hover:text-slate-700 dark:hover:text-slate-200"
+            >
+              Privacy Policy
+            </Link>
+            .
           </p>
         </div>
       </main>

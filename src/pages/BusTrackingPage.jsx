@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -19,11 +19,13 @@ import {
 import BackupJourneysCard from '../components/BackupJourneysCard';
 import BusStatusBadge from '../components/BusStatusBadge';
 import CommunityReportsPanel from '../components/CommunityReportsPanel';
-import MapView from '../components/MapView';
 import ReportModalSheet from '../components/ReportModalSheet';
+import SkeletonCard from '../components/SkeletonCard';
 import { useApp } from '../context/AppContext';
 import { useLiveBusTracking } from '../hooks/useLiveBusTracking';
 import { detectCommunityDisruptionSignal } from '../services/communityService';
+
+const MapView = lazy(() => import('../components/MapView'));
 
 export default function BusTrackingPage() {
   const {
@@ -86,6 +88,28 @@ export default function BusTrackingPage() {
     selectedStopId,
   });
 
+  const [politeAnnouncement, setPoliteAnnouncement] = useState('');
+  const lastAnnouncedKeyRef = useRef('');
+
+  useEffect(() => {
+    if (isLoading || !selectedStop) return;
+    const key = `${liveStatus}|${eta.passedStop}|${eta.minutesAway}|${selectedStop.id}`;
+    if (key === lastAnnouncedKeyRef.current) return;
+    lastAnnouncedKeyRef.current = key;
+
+    if (eta.passedStop) {
+      setPoliteAnnouncement(`${busNumber} has passed ${selectedStop.name}. Status: ${liveStatus}.`);
+    } else if (eta.minutesAway === 0) {
+      setPoliteAnnouncement(`${busNumber} is arriving now at ${selectedStop.name}.`);
+    } else if (eta.minutesAway != null) {
+      setPoliteAnnouncement(
+        `${busNumber} estimated arrival at ${selectedStop.name}: ${eta.minutesAway} minutes. Status: ${liveStatus}.`
+      );
+    } else {
+      setPoliteAnnouncement(`${busNumber} status updated: ${liveStatus}.`);
+    }
+  }, [isLoading, selectedStop, liveStatus, eta.passedStop, eta.minutesAway, busNumber]);
+
   const formatSecondsAgo = (sec) => {
     if (sec < 5) return 'just now';
     if (sec < 60) return `${sec} seconds ago`;
@@ -138,7 +162,9 @@ export default function BusTrackingPage() {
 
   const handleOpenNewReport = () => {
     if (!appDemoMode && !emailVerified) {
-      setVerifyNotice('Please verify your email address before submitting or voting on community reports.');
+      setVerifyNotice(
+        'Please verify your email address before submitting or voting on community reports.'
+      );
       return;
     }
     setVerifyNotice('');
@@ -264,19 +290,26 @@ export default function BusTrackingPage() {
         </div>
       )}
 
+      {/* Polite Screen Reader ETA Announcer (updates only on minute or status change) */}
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {politeAnnouncement}
+      </div>
+
       {/* Responsive Split: Official GPS Map + Official GPS Telemetry Card */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         <div className="lg:col-span-7 xl:col-span-8 h-[360px] sm:h-[440px] lg:h-[560px]">
-          <MapView
-            stops={stops}
-            routePath={routePath}
-            busPosition={currentPosition}
-            heading={heading}
-            selectedStopId={selectedStop?.id}
-            onSelectStop={setSelectedStopId}
-            busStatus={liveStatus}
-            busNumber={busNumber}
-          />
+          <Suspense fallback={<SkeletonCard rows={6} />}>
+            <MapView
+              stops={stops}
+              routePath={routePath}
+              busPosition={currentPosition}
+              heading={heading}
+              selectedStopId={selectedStop?.id}
+              onSelectStop={setSelectedStopId}
+              busStatus={liveStatus}
+              busNumber={busNumber}
+            />
+          </Suspense>
         </div>
 
         <section
@@ -458,6 +491,52 @@ export default function BusTrackingPage() {
           </div>
         </section>
       </div>
+
+      {/* Accessible Text Summary / Stop Corridor List for keyboard & screen-reader navigation */}
+      <section
+        aria-labelledby="corridor-stops-heading"
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3
+            id="corridor-stops-heading"
+            className="font-display text-base font-bold text-slate-900 dark:text-white"
+          >
+            {busNumber} Corridor Stops ({stops.length})
+          </h3>
+          <span className="text-xs text-slate-500 dark:text-slate-400">
+            Keyboard accessible stop selector
+          </span>
+        </div>
+        <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          {stops.map((stop, idx) => {
+            const isSelected = stop.id === selectedStop?.id;
+            const isNearest = stop.id === nearestStop?.id;
+            return (
+              <li key={stop.id}>
+                <button
+                  type="button"
+                  onClick={() => setSelectedStopId(stop.id)}
+                  aria-pressed={isSelected}
+                  className={`w-full text-left px-3.5 py-2.5 rounded-xl border text-xs transition-colors ${
+                    isSelected
+                      ? 'bg-blue-50 border-blue-600 text-blue-900 dark:bg-blue-950/50 dark:text-white'
+                      : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <p className="font-semibold truncate">
+                    {stop.order || idx + 1}. {stop.name}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                    {isNearest ? 'Bus near here · ' : ''}
+                    {stop.scheduledTime || stop.area || 'Scheduled stop'}
+                  </p>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
 
       {/* Backup Journeys suggested automatically on delay, overcrowding, or outage */}
       {shouldShowBackups && (

@@ -108,9 +108,7 @@ export default function DevDiagnosticsPage() {
                 aria-hidden="true"
               />
               <div>
-                <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                  {item.label}
-                </p>
+                <p className="text-sm font-semibold text-slate-900 dark:text-white">{item.label}</p>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-mono-tabular">
                   {item.detail}
                 </p>

@@ -1,0 +1,23 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import BusStatusBadge from './BusStatusBadge';
+
+describe('BusStatusBadge', () => {
+  it('renders Live, Delayed signal, Tracking unavailable, and Not operating states distinctly', () => {
+    const { rerender } = render(<BusStatusBadge status="Live" />);
+    expect(screen.getByText('Live')).toBeInTheDocument();
+    expect(screen.getByText('Live').parentElement).toHaveClass('text-emerald-700');
+
+    rerender(<BusStatusBadge status="Delayed signal" />);
+    expect(screen.getByText('Delayed signal')).toBeInTheDocument();
+    expect(screen.getByText('Delayed signal').parentElement).toHaveClass('text-orange-700');
+
+    rerender(<BusStatusBadge status="Tracking unavailable" />);
+    expect(screen.getByText('Tracking unavailable')).toBeInTheDocument();
+    expect(screen.getByText('Tracking unavailable').parentElement).toHaveClass('text-slate-700');
+
+    rerender(<BusStatusBadge status="Not operating" />);
+    expect(screen.getByText('Not operating')).toBeInTheDocument();
+    expect(screen.getByText('Not operating').parentElement).toHaveClass('text-slate-600');
+  });
+});

@@ -131,7 +131,11 @@ export default function RouteLegMap({ journey }) {
   }, [journey]);
 
   return (
-    <div className="w-full h-[320px] sm:h-[420px] lg:h-[480px] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
+    <div
+      role="region"
+      aria-label="Interactive multi-leg route map"
+      className="w-full h-[320px] sm:h-[420px] lg:h-[480px] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900"
+    >
       <div ref={containerRef} className="w-full h-full" />
     </div>
   );

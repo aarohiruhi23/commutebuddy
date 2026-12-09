@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Bus, Clock, Footprints, IndianRupee, Route, TrainFront, TramFront } from 'lucide-react';
+import {
+  ArrowRight,
+  Bus,
+  Clock,
+  Footprints,
+  IndianRupee,
+  Route,
+  TrainFront,
+  TramFront,
+} from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getBackupJourneys } from '../services/alternativeRoutesService';
 
@@ -60,7 +69,9 @@ export default function BackupJourneysCard({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-semibold text-orange-700 dark:text-orange-400">
-            {disruptionReason ? disruptionReason.label : `Backup options if ${avoidBusNumber} is full`}
+            {disruptionReason
+              ? disruptionReason.label
+              : `Backup options if ${avoidBusNumber} is full`}
           </p>
           <h3
             id="backup-journeys-heading"
@@ -105,12 +116,10 @@ export default function BackupJourneysCard({
                       {alt.totalDurationMin} mins
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <IndianRupee className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
-                      ₹{alt.totalCost}
+                      <IndianRupee className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />₹
+                      {alt.totalCost}
                     </span>
-                    <span>
-                      {alt.changes === 0 ? 'Direct' : `${alt.changes} change`}
-                    </span>
+                    <span>{alt.changes === 0 ? 'Direct' : `${alt.changes} change`}</span>
                   </div>
                 </div>
 

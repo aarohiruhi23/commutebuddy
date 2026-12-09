@@ -92,7 +92,9 @@ export async function loadTransitDataset(forceRefresh = false) {
           .order('name'),
         supabase
           .from('bus_routes')
-          .select('id, slug, route_name, bus_id, direction, transport_type, fare, avg_speed_kmh, frequency_min, description')
+          .select(
+            'id, slug, route_name, bus_id, direction, transport_type, fare, avg_speed_kmh, frequency_min, description'
+          )
           .order('route_name'),
         supabase
           .from('route_stops')
@@ -193,13 +195,11 @@ export function getCachedStops() {
 export function resolvePlaceToCoords(placeInput) {
   if (!placeInput) return null;
 
-  if (
-    typeof placeInput === 'object' &&
-    placeInput.lat != null &&
-    placeInput.lng != null
-  ) {
+  if (typeof placeInput === 'object' && placeInput.lat != null && placeInput.lng != null) {
     return {
-      name: placeInput.name || `${Number(placeInput.lat).toFixed(4)}, ${Number(placeInput.lng).toFixed(4)}`,
+      name:
+        placeInput.name ||
+        `${Number(placeInput.lat).toFixed(4)}, ${Number(placeInput.lng).toFixed(4)}`,
       lat: Number(placeInput.lat),
       lng: Number(placeInput.lng),
     };

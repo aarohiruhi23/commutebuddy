@@ -7,12 +7,7 @@ import { getRoutes } from './transitProvider';
  * (e.g. Metro Green Line, Local Train, or alternative buses) whenever the user's
  * preferred bus is delayed, very crowded, or not operating.
  */
-export async function getBackupJourneys({
-  from,
-  to,
-  avoidBusNumber = 'Bus 56',
-  limit = 3,
-} = {}) {
+export async function getBackupJourneys({ from, to, avoidBusNumber = 'Bus 56', limit = 3 } = {}) {
   const origin = from || { name: 'Salkia School Road', lat: 22.6032, lng: 88.3471 };
   const destination = to || { name: 'Esplanade Bus Terminus', lat: 22.5649, lng: 88.3519 };
 

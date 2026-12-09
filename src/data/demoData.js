@@ -48,7 +48,8 @@ export const demoRoutes = [
         id: 'step_a2',
         mode: 'bus',
         title: 'Board Bus 56 toward Esplanade',
-        detail: 'Direct service via Golabari, Howrah Station, Howrah Bridge, Brabourne Road, and BBD Bag.',
+        detail:
+          'Direct service via Golabari, Howrah Station, Howrah Bridge, Brabourne Road, and BBD Bag.',
         duration: '27 mins',
         distance: '7.4 km',
         pointLabel: 'Boarding Stop · Salkia School Road',
@@ -263,7 +264,7 @@ export const bus56PathCoords = [
   [22.5836, 88.3426], // Stop 4: Howrah Station Complex
   [22.5844, 88.3447],
   [22.5851, 88.3468], // Stop 5: Howrah Bridge
-  [22.5820, 88.3486],
+  [22.582, 88.3486],
   [22.5784, 88.3502], // Stop 6: Burrabazar / Brabourne Rd
   [22.5754, 88.3496],
   [22.5726, 88.3489], // Stop 7: BBD Bag

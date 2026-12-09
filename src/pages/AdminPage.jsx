@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
+  Activity,
   AlertTriangle,
   Bus,
   CheckCircle2,
@@ -72,9 +74,7 @@ export default function AdminPage() {
     setActionMsg('');
     try {
       await moderateReportStatus(reportId, nextStatus);
-      setReports((prev) =>
-        prev.map((r) => (r.id === reportId ? { ...r, status: nextStatus } : r))
-      );
+      setReports((prev) => prev.map((r) => (r.id === reportId ? { ...r, status: nextStatus } : r)));
       setActionMsg(`Report marked as ${nextStatus}.`);
     } catch (err) {
       setErrorMsg(err.message || 'Could not update report status.');
@@ -122,9 +122,7 @@ export default function AdminPage() {
     try {
       const nextDriverId = driverAssignments[busId]?.trim() || null;
       await assignBusDriver(busId, nextDriverId);
-      setBuses((prev) =>
-        prev.map((b) => (b.id === busId ? { ...b, driver_id: nextDriverId } : b))
-      );
+      setBuses((prev) => prev.map((b) => (b.id === busId ? { ...b, driver_id: nextDriverId } : b)));
       setActionMsg('Bus driver assignment saved.');
     } catch (err) {
       setErrorMsg(err.message || 'Could not assign driver ID.');
@@ -146,15 +144,27 @@ export default function AdminPage() {
           </h2>
         </div>
 
-        <button
-          type="button"
-          onClick={loadData}
-          disabled={loading}
-          className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium inline-flex items-center gap-1.5"
-        >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-          <span>Refresh</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/admin/health"
+            className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium inline-flex items-center gap-1.5"
+          >
+            <Activity
+              className="w-4 h-4 text-emerald-600 dark:text-emerald-400"
+              aria-hidden="true"
+            />
+            <span>System Health</span>
+          </Link>
+          <button
+            type="button"
+            onClick={loadData}
+            disabled={loading}
+            className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium inline-flex items-center gap-1.5"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+            <span>Refresh</span>
+          </button>
+        </div>
       </div>
 
       {errorMsg && (
@@ -244,13 +254,19 @@ export default function AdminPage() {
           {/* 2. Official Service Disruptions */}
           <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5">
             <div className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+              <AlertTriangle
+                className="w-4 h-4 text-blue-600 dark:text-blue-400"
+                aria-hidden="true"
+              />
               <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
                 Official Service Disruptions
               </h3>
             </div>
 
-            <form onSubmit={handleCreateDisruption} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <form
+              onSubmit={handleCreateDisruption}
+              className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+            >
               <div>
                 <label
                   htmlFor="disr-title"
@@ -323,7 +339,9 @@ export default function AdminPage() {
                   rows={2}
                   maxLength={500}
                   value={disruptionForm.description}
-                  onChange={(e) => setDisruptionForm((p) => ({ ...p, description: e.target.value }))}
+                  onChange={(e) =>
+                    setDisruptionForm((p) => ({ ...p, description: e.target.value }))
+                  }
                   placeholder="Describe expected delays or diversion details..."
                   className="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm"
                 />
@@ -344,10 +362,7 @@ export default function AdminPage() {
             {disruptions.length > 0 && (
               <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
                 {disruptions.map((d) => (
-                  <div
-                    key={d.id}
-                    className="p-4 flex flex-wrap items-center justify-between gap-3"
-                  >
+                  <div key={d.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 text-xs">
                         <span className="font-semibold uppercase px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">

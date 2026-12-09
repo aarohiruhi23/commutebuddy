@@ -47,6 +47,7 @@ export default function DriverPage() {
   const [gpsError, setGpsError] = useState('');
   const [wakeLockActive, setWakeLockActive] = useState(false);
   const [wakeLockNote, setWakeLockNote] = useState('');
+  const [safetyConsent, setSafetyConsent] = useState(false);
 
   // Refs for geolocation throttling & offline retry queue
   const watchIdRef = useRef(null);
@@ -284,6 +285,10 @@ export default function DriverPage() {
 
   const startSharing = async () => {
     if (!selectedBusId || !supabase) return;
+    if (!safetyConsent) {
+      setGpsError('Please confirm the safety & live GPS sharing agreement before starting.');
+      return;
+    }
     setGpsError('');
 
     if (!navigator.geolocation) {
@@ -486,7 +491,10 @@ export default function DriverPage() {
             </p>
             <p className="text-sm text-slate-600 dark:text-slate-300">
               Meanwhile, the passenger{' '}
-              <Link to="/track" className="font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+              <Link
+                to="/track"
+                className="font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+              >
                 Live Bus Tracking
               </Link>{' '}
               screen continues running smoothly in Demo mode.
@@ -565,8 +573,8 @@ export default function DriverPage() {
               </h2>
             </div>
             <p className="text-sm text-slate-600 dark:text-slate-300">
-              Your account ({session.user.email}) currently has the{' '}
-              <strong>{driverRole}</strong> role. An administrator must assign the{' '}
+              Your account ({session.user.email}) currently has the <strong>{driverRole}</strong>{' '}
+              role. An administrator must assign the{' '}
               <code className="font-mono-tabular text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
                 driver
               </code>{' '}
@@ -628,8 +636,8 @@ export default function DriverPage() {
                   <div className="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4 text-sm text-slate-600 dark:text-slate-300">
                     No buses are currently assigned to your user ID (
                     <code className="font-mono-tabular text-xs">{session.user.id}</code>). Assign
-                    this ID to <code className="font-mono-tabular text-xs">buses.driver_id</code>{' '}
-                    in the Supabase dashboard.
+                    this ID to <code className="font-mono-tabular text-xs">buses.driver_id</code> in
+                    the Supabase dashboard.
                   </div>
                 ) : (
                   <div className="relative">
@@ -654,10 +662,30 @@ export default function DriverPage() {
                 )}
               </div>
 
+              {/* Safety & Live GPS Consent Gate */}
+              {!isSharing && (
+                <label className="flex items-start gap-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3.5 text-xs text-slate-700 dark:text-slate-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={safetyConsent}
+                    onChange={(e) => {
+                      setSafetyConsent(e.target.checked);
+                      if (e.target.checked) setGpsError('');
+                    }}
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+                  />
+                  <span>
+                    I confirm the phone is safely mounted and I will not touch it while driving. I
+                    agree to broadcast this bus&apos;s live GPS coordinates to commuters until I
+                    stop sharing.
+                  </span>
+                </label>
+              )}
+
               {/* Big Start / Stop Button */}
               <button
                 type="button"
-                disabled={!selectedBusId}
+                disabled={!selectedBusId || (!isSharing && !safetyConsent)}
                 onClick={isSharing ? stopSharing : startSharing}
                 className={`w-full min-h-[56px] px-6 py-3.5 rounded-2xl font-display font-bold text-base inline-flex items-center justify-center gap-2.5 transition-colors disabled:opacity-50 ${
                   isSharing
@@ -681,7 +709,10 @@ export default function DriverPage() {
               {wakeLockNote && (
                 <p className="text-xs text-center text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1.5">
                   {wakeLockActive && (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
+                    <CheckCircle2
+                      className="w-3.5 h-3.5 text-emerald-600 shrink-0"
+                      aria-hidden="true"
+                    />
                   )}
                   <span>{wakeLockNote}</span>
                 </p>

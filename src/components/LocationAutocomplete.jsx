@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Loader2, MapPin } from 'lucide-react';
 import { searchLocations } from '../services/geocodingService';
-import { getAllLocalStops } from '../services/localTransitProvider';
+import { getCachedStops } from '../services/transitProvider';
 
 export default function LocationAutocomplete({
   id,
@@ -57,8 +57,8 @@ export default function LocationAutocomplete({
       setErrorMsg('');
       try {
         const nominatimResults = await searchLocations(query, controller.signal);
-        // Also find local transit stops matching the query so stops are easy to pick
-        const localMatches = getAllLocalStops()
+        // Also find cached transit stops matching the query so stops are easy to pick
+        const localMatches = getCachedStops()
           .filter((s) => s.name.toLowerCase().includes(query.toLowerCase()))
           .slice(0, 3)
           .map((s) => ({
@@ -76,10 +76,11 @@ export default function LocationAutocomplete({
       } catch (err) {
         if (err.name === 'AbortError') return;
         setErrorMsg(
-          err.message || 'Unable to fetch location suggestions. Check your connection or tap the map.'
+          err.message ||
+            'Unable to fetch location suggestions. Check your connection or tap the map.'
         );
-        // Still offer local transit stop matches as fallback when offline/rate-limited
-        const localMatches = getAllLocalStops()
+        // Still offer cached transit stop matches as fallback when offline/rate-limited
+        const localMatches = getCachedStops()
           .filter((s) => s.name.toLowerCase().includes(query.toLowerCase()))
           .slice(0, 4)
           .map((s) => ({
@@ -125,10 +126,7 @@ export default function LocationAutocomplete({
   return (
     <div ref={wrapperRef} className="relative">
       <div className="flex items-center justify-between gap-2 mb-1.5">
-        <label
-          htmlFor={id}
-          className="text-sm font-medium text-slate-700 dark:text-slate-200"
-        >
+        <label htmlFor={id} className="text-sm font-medium text-slate-700 dark:text-slate-200">
           {label}
         </label>
         {rightAction}
@@ -180,7 +178,10 @@ export default function LocationAutocomplete({
                 onClick={() => handleSelectSuggestion(item)}
                 className="w-full text-left px-3.5 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-start gap-2.5"
               >
-                <MapPin className="w-4 h-4 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" aria-hidden="true" />
+                <MapPin
+                  className="w-4 h-4 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0"
+                  aria-hidden="true"
+                />
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-slate-900 dark:text-white truncate">
                     {item.name}

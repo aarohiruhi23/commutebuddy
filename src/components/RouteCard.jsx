@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import {
   ArrowRight,
   Bus,
@@ -18,7 +19,11 @@ const modeConfig = {
   walk: { icon: Footprints, label: 'Walk' },
 };
 
-export function formatTimeWindow(totalDurationMin, timeMode = 'Depart now', selectedTime = '08:30') {
+export function formatTimeWindow(
+  totalDurationMin,
+  timeMode = 'Depart now',
+  selectedTime = '08:30'
+) {
   const now = new Date();
   let startMinutes = now.getHours() * 60 + now.getMinutes();
 
@@ -49,7 +54,7 @@ export function formatTimeWindow(totalDurationMin, timeMode = 'Depart now', sele
   return `${fmt(depMinutes)} – ${fmt(arrMinutes)}`;
 }
 
-export default function RouteCard({
+function RouteCard({
   journey,
   timeMode = 'Depart now',
   selectedTime = '08:30',
@@ -143,7 +148,10 @@ export default function RouteCard({
       <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-700 dark:text-slate-300">
           <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900 dark:text-white tabular-nums">
-            <Clock className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" aria-hidden="true" />
+            <Clock
+              className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0"
+              aria-hidden="true"
+            />
             {journey.totalDurationMin} mins
           </span>
           <span className="inline-flex items-center gap-1 tabular-nums">
@@ -174,3 +182,5 @@ export default function RouteCard({
     </article>
   );
 }
+
+export default memo(RouteCard);

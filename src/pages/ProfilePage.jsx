@@ -121,9 +121,7 @@ export default function ProfilePage() {
         ...(isDemoMode ? { email: profileForm.email.trim() } : {}),
       });
       setProfileMessage(
-        isDemoMode
-          ? 'Profile details updated in Demo mode.'
-          : 'Profile saved to your account.'
+        isDemoMode ? 'Profile details updated in Demo mode.' : 'Profile saved to your account.'
       );
     } catch (err) {
       setProfileError(err.message || 'Could not save profile changes.');

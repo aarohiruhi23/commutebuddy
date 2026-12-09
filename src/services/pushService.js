@@ -12,8 +12,7 @@ export function isIOSDevice() {
 export function isStandalonePWA() {
   if (typeof window === 'undefined') return false;
   return (
-    window.matchMedia('(display-mode: standalone)').matches ||
-    window.navigator.standalone === true
+    window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true
   );
 }
 

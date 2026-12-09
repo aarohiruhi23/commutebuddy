@@ -35,11 +35,7 @@ export function resolvePlaceToCoords(placeInput) {
   if (!placeInput) return null;
 
   // Already a coordinate object { name, lat, lng }
-  if (
-    typeof placeInput === 'object' &&
-    placeInput.lat != null &&
-    placeInput.lng != null
-  ) {
+  if (typeof placeInput === 'object' && placeInput.lat != null && placeInput.lng != null) {
     return {
       name: placeInput.name || `${placeInput.lat.toFixed(4)}, ${placeInput.lng.toFixed(4)}`,
       lat: Number(placeInput.lat),

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
@@ -10,10 +10,11 @@ import {
   Map,
   MapPin,
   Navigation2,
+  ShieldCheck,
   WifiOff,
 } from 'lucide-react';
 import LocationAutocomplete from '../components/LocationAutocomplete';
-import MapLocationPicker from '../components/MapLocationPicker';
+import SkeletonCard from '../components/SkeletonCard';
 import { useApp } from '../context/AppContext';
 import { reverseGeocode } from '../services/geocodingService';
 import {
@@ -22,6 +23,8 @@ import {
   loadTransitDataset,
   resolvePlaceToCoords,
 } from '../services/transitProvider';
+
+const MapLocationPicker = lazy(() => import('../components/MapLocationPicker'));
 
 const timeModes = ['Depart now', 'Leave at', 'Arrive by'];
 
@@ -40,6 +43,7 @@ export default function JourneyInputPage() {
 
   const [showMapPicker, setShowMapPicker] = useState(false);
   const [mapTarget, setMapTarget] = useState('from');
+  const [showGeoExplain, setShowGeoExplain] = useState(false);
   const [geoLoading, setGeoLoading] = useState(false);
   const [geoNotice, setGeoNotice] = useState('');
   const [geoError, setGeoError] = useState('');
@@ -64,13 +68,16 @@ export default function JourneyInputPage() {
     setFormError('');
   };
 
-  // Real Browser Geolocation API with graceful fallback/permission error handling
-  const handleUseCurrentLocation = () => {
+  // Real Browser Geolocation API with pre-prompt explanation & graceful fallback
+  const handleConfirmCurrentLocation = () => {
+    setShowGeoExplain(false);
     setGeoError('');
     setGeoNotice('');
 
     if (!navigator.geolocation) {
-      setGeoError('Geolocation is not supported by your browser. Try picking a location on the map.');
+      setGeoError(
+        'Geolocation is not supported by your browser. Try picking a location on the map.'
+      );
       return;
     }
 
@@ -109,7 +116,9 @@ export default function JourneyInputPage() {
             'Location permission denied. Enable location access in your browser, type a stop, or tap the map.'
           );
         } else {
-          setGeoError('Unable to detect your location right now. Please type a location or tap the map.');
+          setGeoError(
+            'Unable to detect your location right now. Please type a location or tap the map.'
+          );
         }
       },
       { enableHighAccuracy: false, timeout: 8000 }
@@ -168,8 +177,10 @@ export default function JourneyInputPage() {
   };
 
   const handleSelectRecent = (item) => {
-    const resolvedFrom = item.fromLocation || resolvePlaceToCoords(item.from) || { name: item.from, lat: null, lng: null };
-    const resolvedTo = item.toLocation || resolvePlaceToCoords(item.to) || { name: item.to, lat: null, lng: null };
+    const resolvedFrom = item.fromLocation ||
+      resolvePlaceToCoords(item.from) || { name: item.from, lat: null, lng: null };
+    const resolvedTo = item.toLocation ||
+      resolvePlaceToCoords(item.to) || { name: item.to, lat: null, lng: null };
     setFromLoc(resolvedFrom);
     setToLoc(resolvedTo);
     setFormError('');
@@ -185,8 +196,8 @@ export default function JourneyInputPage() {
             Plan Your Journey
           </h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-            Search any Kolkata location via OpenStreetMap, use GPS, or tap the map to find multi-modal
-            bus, train, and metro routes.
+            Search any Kolkata location via OpenStreetMap, use GPS, or tap the map to find
+            multi-modal bus, train, and metro routes.
           </p>
         </div>
         {transitStatus.offlineNotice && (
@@ -216,7 +227,7 @@ export default function JourneyInputPage() {
             rightAction={
               <button
                 type="button"
-                onClick={handleUseCurrentLocation}
+                onClick={() => setShowGeoExplain(true)}
                 disabled={geoLoading}
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline min-h-[32px] disabled:opacity-60"
               >
@@ -229,6 +240,42 @@ export default function JourneyInputPage() {
               </button>
             }
           />
+
+          {showGeoExplain && (
+            <div
+              role="region"
+              aria-label="Location permission explanation"
+              className="rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 p-3.5 space-y-2.5 text-xs"
+            >
+              <div className="flex items-start gap-2 text-slate-800 dark:text-slate-100">
+                <ShieldCheck
+                  className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5"
+                  aria-hidden="true"
+                />
+                <p>
+                  <strong>Why we ask for your location:</strong> CommuteBuddy checks your position
+                  once to fill your starting stop and find nearby buses. Your coordinates are never
+                  saved on our servers.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleConfirmCurrentLocation}
+                  className="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold"
+                >
+                  Allow &amp; Detect Location
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowGeoExplain(false)}
+                  className="min-h-[36px] px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
 
           {geoNotice && (
             <p className="text-xs text-emerald-600 dark:text-emerald-400">{geoNotice}</p>
@@ -309,12 +356,14 @@ export default function JourneyInputPage() {
               </div>
             </div>
 
-            <MapLocationPicker
-              activeTarget={mapTarget}
-              fromPoint={fromLoc}
-              toPoint={toLoc}
-              onPickLocation={handleMapPick}
-            />
+            <Suspense fallback={<SkeletonCard rows={4} />}>
+              <MapLocationPicker
+                activeTarget={mapTarget}
+                fromPoint={fromLoc}
+                toPoint={toLoc}
+                onPickLocation={handleMapPick}
+              />
+            </Suspense>
           </div>
         )}
 

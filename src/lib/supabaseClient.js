@@ -14,9 +14,9 @@ const supabaseAnonKey = env.VITE_SUPABASE_ANON_KEY?.trim();
 
 export const isSupabaseConfigured = Boolean(
   supabaseUrl &&
-    supabaseAnonKey &&
-    supabaseUrl.startsWith('http') &&
-    !supabaseUrl.includes('MY_SUPABASE')
+  supabaseAnonKey &&
+  supabaseUrl.startsWith('http') &&
+  !supabaseUrl.includes('MY_SUPABASE')
 );
 
 export const supabase = isSupabaseConfigured

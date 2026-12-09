@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -16,10 +16,12 @@ import {
 } from 'lucide-react';
 import BackupJourneysCard from '../components/BackupJourneysCard';
 import ReportModalSheet from '../components/ReportModalSheet';
-import RouteLegMap from '../components/RouteLegMap';
 import { formatTimeWindow } from '../components/RouteCard';
+import SkeletonCard from '../components/SkeletonCard';
 import { useApp } from '../context/AppContext';
 import { bus56Stops } from '../data/demoData';
+
+const RouteLegMap = lazy(() => import('../components/RouteLegMap'));
 
 const legIconMap = {
   walk: Footprints,
@@ -37,14 +39,8 @@ const transitBadgeColors = [
 export default function RouteDetailsPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const {
-    journey,
-    savedRoutes,
-    addSavedRoute,
-    setTrackingTarget,
-    dbStops,
-    submitCommunityReport,
-  } = useApp();
+  const { journey, savedRoutes, addSavedRoute, setTrackingTarget, dbStops, submitCommunityReport } =
+    useApp();
 
   const activeJourney = location.state?.journeyData || journey.selectedJourney;
 
@@ -74,8 +70,7 @@ export default function RouteDetailsPage() {
   }
 
   const transitLegs = activeJourney.legs.filter((l) => l.mode !== 'walk');
-  const firstBusOrTransitLeg =
-    transitLegs.find((l) => l.mode === 'bus') || transitLegs[0] || null;
+  const firstBusOrTransitLeg = transitLegs.find((l) => l.mode === 'bus') || transitLegs[0] || null;
   const routeTitle =
     transitLegs.length > 0
       ? transitLegs.map((l) => l.routeName).join(' + ')
@@ -92,9 +87,7 @@ export default function RouteDetailsPage() {
     journey.selectedTime
   );
 
-  const alreadySaved = savedRoutes.some(
-    (item) => item.journeyData?.id === activeJourney.id
-  );
+  const alreadySaved = savedRoutes.some((item) => item.journeyData?.id === activeJourney.id);
 
   const handleSaveRoute = () => {
     const label = customName.trim() || `${routeTitle} (${originName} → ${destName})`;
@@ -179,7 +172,10 @@ export default function RouteDetailsPage() {
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <IndianRupee className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+          <IndianRupee
+            className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0"
+            aria-hidden="true"
+          />
           <div>
             <p className="text-xs text-slate-500 dark:text-slate-400">Approx. Cost</p>
             <p className="font-display font-bold text-base text-slate-900 dark:text-white tabular-nums">
@@ -197,7 +193,10 @@ export default function RouteDetailsPage() {
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <Repeat className="w-5 h-5 text-orange-600 dark:text-orange-400 shrink-0" aria-hidden="true" />
+          <Repeat
+            className="w-5 h-5 text-orange-600 dark:text-orange-400 shrink-0"
+            aria-hidden="true"
+          />
           <div>
             <p className="text-xs text-slate-500 dark:text-slate-400">Transfers</p>
             <p className="font-display font-bold text-base text-slate-900 dark:text-white tabular-nums">
@@ -358,7 +357,9 @@ export default function RouteDetailsPage() {
                 Solid lines: transit legs · Dashed lines: walking
               </p>
             </div>
-            <RouteLegMap journey={activeJourney} />
+            <Suspense fallback={<SkeletonCard rows={5} />}>
+              <RouteLegMap journey={activeJourney} />
+            </Suspense>
           </div>
 
           {reportSavedBanner && (

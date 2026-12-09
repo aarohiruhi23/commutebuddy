@@ -50,7 +50,10 @@ export default function CheckEmailPage() {
             </p>
           </div>
 
-          <form onSubmit={handleResend} className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <form
+            onSubmit={handleResend}
+            className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800"
+          >
             <label
               htmlFor="verify-email-input"
               className="block text-xs font-semibold text-slate-600 dark:text-slate-300"

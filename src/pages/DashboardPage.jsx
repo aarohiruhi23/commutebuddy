@@ -1,6 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, Bell, Bookmark, Bus, Clock, Compass, IndianRupee, MapPin, Route } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  Bell,
+  Bookmark,
+  Bus,
+  Clock,
+  Compass,
+  IndianRupee,
+  MapPin,
+  Route,
+} from 'lucide-react';
 import BusStatusBadge from '../components/BusStatusBadge';
 import NotificationItem from '../components/NotificationItem';
 import { useApp } from '../context/AppContext';
@@ -27,9 +38,7 @@ export default function DashboardPage() {
   const communitySignal = detectCommunityDisruptionSignal(communityReports);
   const topDisruption = disruptions[0] || null;
 
-  const [bestRegularJourney, setBestRegularJourney] = useState(
-    defaultRoute?.journeyData || null
-  );
+  const [bestRegularJourney, setBestRegularJourney] = useState(defaultRoute?.journeyData || null);
   const [loadingRegular, setLoadingRegular] = useState(false);
 
   // Run the routing engine for the default saved trip ("My Regular Trip")

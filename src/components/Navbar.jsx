@@ -127,15 +127,18 @@ const pageTitles = {
   '/saved': 'Saved Routes',
   '/profile': 'Profile & Settings',
   '/admin': 'Admin Console',
+  '/admin/health': 'System Health',
 };
 
 export default function Navbar() {
   const location = useLocation();
   const { user, unreadCount, isDemoMode } = useApp();
   const title =
-    location.pathname.startsWith('/admin')
-      ? 'Admin Console'
-      : pageTitles[location.pathname] || 'CommuteBuddy';
+    location.pathname === '/admin/health'
+      ? 'System Health'
+      : location.pathname.startsWith('/admin')
+        ? 'Admin Console'
+        : pageTitles[location.pathname] || 'CommuteBuddy';
 
   return (
     <header className="sticky top-0 z-30 h-14 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">

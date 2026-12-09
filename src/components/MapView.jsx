@@ -159,6 +159,20 @@ export default function MapView({
       cancelAnimationFrame(animFrameRef.current);
     }
 
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const isLowEndDevice =
+      typeof navigator !== 'undefined' &&
+      ((typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency <= 4) ||
+        (typeof navigator.deviceMemory === 'number' && navigator.deviceMemory <= 4));
+
+    if (prefersReducedMotion || isLowEndDevice) {
+      marker.setLatLng(endPos);
+      prevPosRef.current = endPos;
+      return;
+    }
+
     const durationMs = 850;
     const startTime = performance.now();
 
@@ -182,7 +196,11 @@ export default function MapView({
   }, [busPosition, busStatus, heading, busNumber]);
 
   return (
-    <div className="relative w-full h-full min-h-[340px] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
+    <div
+      role="region"
+      aria-label={`Interactive live map for ${busNumber}`}
+      className="relative w-full h-full min-h-[340px] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900"
+    >
       <div ref={containerRef} className="w-full h-full min-h-[340px]" />
     </div>
   );
@@ -194,7 +212,9 @@ function createBusIcon(status, heading = 0, busNumber = 'Bus 56') {
   const bg = isOffline ? '#64748B' : isWarning ? '#EA580C' : '#2563EB';
   const rotation = typeof heading === 'number' && !Number.isNaN(heading) ? heading : 0;
   const shortCode = escapeHtml(
-    String(busNumber).replace(/^Bus\s+/i, '').slice(0, 4) || '56'
+    String(busNumber)
+      .replace(/^Bus\s+/i, '')
+      .slice(0, 4) || '56'
   );
 
   return L.divIcon({

@@ -6,12 +6,7 @@ import { escapeHtml } from '../utils/sanitize';
 /**
  * Interactive Leaflet map for picking From or To coordinates by tapping.
  */
-export default function MapLocationPicker({
-  activeTarget,
-  fromPoint,
-  toPoint,
-  onPickLocation,
-}) {
+export default function MapLocationPicker({ activeTarget, fromPoint, toPoint, onPickLocation }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markersRef = useRef([]);
@@ -111,7 +106,11 @@ export default function MapLocationPicker({
   }, [fromPoint, toPoint]);
 
   return (
-    <div className="w-full h-72 sm:h-80 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
+    <div
+      role="region"
+      aria-label="Interactive map location picker"
+      className="w-full h-72 sm:h-80 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900"
+    >
       <div ref={containerRef} className="w-full h-full" />
     </div>
   );

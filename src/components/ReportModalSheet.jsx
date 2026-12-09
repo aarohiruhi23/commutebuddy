@@ -11,6 +11,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
+import { validateReportNote } from '../utils/validators';
 
 const REPORT_BUTTONS = [
   {
@@ -102,10 +103,18 @@ export default function ReportModalSheet({
   const handleSubmit = async (event) => {
     event.preventDefault();
     setErrorMsg('');
+
+    const noteCheck = validateReportNote(note);
+    if (!noteCheck.valid) {
+      setErrorMsg(noteCheck.error);
+      return;
+    }
+
     setSubmitting(true);
 
     try {
-      const stopCoords = selectedStop?.coords ||
+      const stopCoords =
+        selectedStop?.coords ||
         (selectedStop?.lat != null ? [selectedStop.lat, selectedStop.lng] : null);
 
       await onSubmit({
@@ -115,7 +124,7 @@ export default function ReportModalSheet({
         stopName: selectedStop?.name || defaultStopName || 'Selected stop',
         reportType,
         crowdLevel: reportType === 'overcrowded' ? crowdLevel : null,
-        note: note.trim().slice(0, 200),
+        note: noteCheck.value,
         latitude: stopCoords ? stopCoords[0] : null,
         longitude: stopCoords ? stopCoords[1] : null,
       });
@@ -152,7 +161,8 @@ export default function ReportModalSheet({
                 {editingReport ? 'Edit your report' : 'What are you seeing right now?'}
               </h2>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                Shared with fellow commuters for 45 mins. Clearly labeled separately from Official GPS.
+                Shared with fellow commuters for 45 mins. Clearly labeled separately from Official
+                GPS.
               </p>
             </div>
             <button

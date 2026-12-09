@@ -1,4 +1,5 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
+import { validateCoordinates, validateReportNote } from '../utils/validators';
 import { haversineDistanceM } from './routingEngine';
 
 /**
@@ -79,7 +80,8 @@ export function evaluateReportVerification(report, liveTelemetry = null) {
 
     const reportStop =
       stops.find((s) => s.id === report.stopId || s.name === report.stopName) || null;
-    const stopCoords = reportStop?.coords ||
+    const stopCoords =
+      reportStop?.coords ||
       (reportStop?.latitude != null ? [reportStop.latitude, reportStop.longitude] : null);
 
     if (report.reportType === 'bus_arrived' && stopCoords && signalIsFresh && busActive) {
@@ -174,14 +176,12 @@ export async function fetchCommunityData(userId = null) {
   if (!isSupabaseConfigured || !supabase) return null;
 
   const [reportsRes, disruptionsRes, votesRes, flagsRes] = await Promise.all([
-    supabase
-      .from('report_summary')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(30),
+    supabase.from('report_summary').select('*').order('created_at', { ascending: false }).limit(30),
     supabase
       .from('disruptions')
-      .select('id, route_id, bus_id, title, description, severity, starts_at, ends_at, source, is_active, created_at')
+      .select(
+        'id, route_id, bus_id, title, description, severity, starts_at, ends_at, source, is_active, created_at'
+      )
       .eq('is_active', true)
       .order('starts_at', { ascending: false })
       .limit(10),
@@ -210,6 +210,17 @@ export async function fetchCommunityData(userId = null) {
 export async function createCommunityReportDb(userId, payload) {
   if (!isSupabaseConfigured || !supabase || !userId) return null;
 
+  const noteCheck = validateReportNote(payload.note);
+  if (!noteCheck.valid) {
+    throw new Error(noteCheck.error);
+  }
+  if (payload.latitude != null || payload.longitude != null) {
+    const coordCheck = validateCoordinates(payload.latitude, payload.longitude);
+    if (!coordCheck.valid) {
+      throw new Error(coordCheck.error);
+    }
+  }
+
   const { data, error } = await supabase
     .from('community_reports')
     .insert({
@@ -218,8 +229,9 @@ export async function createCommunityReportDb(userId, payload) {
       route_id: payload.routeId || null,
       stop_id: payload.stopId || null,
       report_type: payload.reportType,
-      crowd_level: payload.reportType === 'overcrowded' ? payload.crowdLevel || 'standing_room' : null,
-      note: payload.note?.trim().slice(0, 200) || null,
+      crowd_level:
+        payload.reportType === 'overcrowded' ? payload.crowdLevel || 'standing_room' : null,
+      note: noteCheck.value || null,
       latitude: payload.latitude ?? null,
       longitude: payload.longitude ?? null,
     })
@@ -232,12 +244,19 @@ export async function createCommunityReportDb(userId, payload) {
 
 export async function updateCommunityReportDb(userId, reportId, updates) {
   if (!isSupabaseConfigured || !supabase || !userId) return null;
+
+  const noteCheck = validateReportNote(updates.note);
+  if (!noteCheck.valid) {
+    throw new Error(noteCheck.error);
+  }
+
   const { data, error } = await supabase
     .from('community_reports')
     .update({
       report_type: updates.reportType,
-      crowd_level: updates.reportType === 'overcrowded' ? updates.crowdLevel || 'standing_room' : null,
-      note: updates.note?.trim().slice(0, 200) || null,
+      crowd_level:
+        updates.reportType === 'overcrowded' ? updates.crowdLevel || 'standing_room' : null,
+      note: noteCheck.value || null,
     })
     .eq('id', reportId)
     .eq('user_id', userId)
@@ -260,16 +279,14 @@ export async function deleteCommunityReportDb(userId, reportId) {
 
 export async function voteOnReportDb(userId, reportId, vote) {
   if (!isSupabaseConfigured || !supabase || !userId) return null;
-  const { error } = await supabase
-    .from('report_votes')
-    .upsert(
-      {
-        report_id: reportId,
-        user_id: userId,
-        vote,
-      },
-      { onConflict: 'report_id,user_id' }
-    );
+  const { error } = await supabase.from('report_votes').upsert(
+    {
+      report_id: reportId,
+      user_id: userId,
+      vote,
+    },
+    { onConflict: 'report_id,user_id' }
+  );
   if (error) throw error;
   return true;
 }

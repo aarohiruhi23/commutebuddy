@@ -103,13 +103,11 @@ export async function uploadAvatarDb(userId, file) {
   const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
   const filePath = `${userId}/avatar.${ext}`;
 
-  const { error: uploadErr } = await supabase.storage
-    .from('avatars')
-    .upload(filePath, file, {
-      cacheControl: '3600',
-      upsert: true,
-      contentType: file.type,
-    });
+  const { error: uploadErr } = await supabase.storage.from('avatars').upload(filePath, file, {
+    cacheControl: '3600',
+    upsert: true,
+    contentType: file.type,
+  });
 
   if (uploadErr) throw uploadErr;
 
@@ -139,11 +137,17 @@ export async function createSavedRouteDb(userId, routeData, makeDefault = false)
     .from('saved_routes')
     .insert({
       user_id: userId,
-      name: String(routeData.name || 'Saved Trip').trim().slice(0, 80),
-      from_name: String(routeData.from || 'Origin').trim().slice(0, 160),
+      name: String(routeData.name || 'Saved Trip')
+        .trim()
+        .slice(0, 80),
+      from_name: String(routeData.from || 'Origin')
+        .trim()
+        .slice(0, 160),
       from_lat: routeData.fromLocation?.lat ?? null,
       from_lng: routeData.fromLocation?.lng ?? null,
-      to_name: String(routeData.to || 'Destination').trim().slice(0, 160),
+      to_name: String(routeData.to || 'Destination')
+        .trim()
+        .slice(0, 160),
       to_lat: routeData.toLocation?.lat ?? null,
       to_lng: routeData.toLocation?.lng ?? null,
       bus_number: routeData.busNumber ? String(routeData.busNumber).slice(0, 80) : null,
@@ -268,7 +272,9 @@ export async function fetchAdminOverview() {
   const [reportsRes, flagsRes, disruptionsRes, busesRes, profilesRes] = await Promise.all([
     supabase
       .from('community_reports')
-      .select('id, user_id, bus_id, stop_id, report_type, crowd_level, note, status, created_at, expires_at')
+      .select(
+        'id, user_id, bus_id, stop_id, report_type, crowd_level, note, status, created_at, expires_at'
+      )
       .order('created_at', { ascending: false })
       .limit(50),
     supabase
@@ -278,7 +284,9 @@ export async function fetchAdminOverview() {
       .limit(100),
     supabase
       .from('disruptions')
-      .select('id, bus_id, route_id, title, description, severity, source, is_active, starts_at, created_at')
+      .select(
+        'id, bus_id, route_id, title, description, severity, source, is_active, starts_at, created_at'
+      )
       .order('created_at', { ascending: false })
       .limit(30),
     supabase
@@ -322,15 +330,17 @@ export async function fetchAdminOverview() {
 
 export async function moderateReportStatus(reportId, status) {
   if (!isSupabaseConfigured || !supabase) return null;
-  const { error } = await supabase
-    .from('community_reports')
-    .update({ status })
-    .eq('id', reportId);
+  const { error } = await supabase.from('community_reports').update({ status }).eq('id', reportId);
   if (error) throw error;
   return true;
 }
 
-export async function createOfficialDisruption({ busId, title, description, severity = 'warning' }) {
+export async function createOfficialDisruption({
+  busId,
+  title,
+  description,
+  severity = 'warning',
+}) {
   if (!isSupabaseConfigured || !supabase) return null;
   const { data, error } = await supabase
     .from('disruptions')

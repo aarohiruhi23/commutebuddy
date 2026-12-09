@@ -1,18 +1,31 @@
-/* eslint-disable no-restricted-globals */
-const CACHE_NAME = 'commutebuddy-v1';
+const CACHE_NAME = 'commutebuddy-v2';
 const SHELL_ASSETS = [
   '/',
+  '/offline.html',
   '/manifest.webmanifest',
   '/icon.svg',
   '/pwa-192x192.png',
 ];
+
+function isLiveOrExternalApiRequest(url) {
+  if (url.origin !== self.location.origin) {
+    return true;
+  }
+  const path = url.pathname;
+  return (
+    path.startsWith('/api/') ||
+    path.startsWith('/rest/v1/') ||
+    path.startsWith('/auth/v1/') ||
+    path.startsWith('/functions/') ||
+    path.startsWith('/realtime/')
+  );
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
       .then((cache) => cache.addAll(SHELL_ASSETS).catch(() => {}))
-      .then(() => self.skipWaiting())
   );
 });
 
@@ -22,13 +35,17 @@ self.addEventListener('activate', (event) => {
       .keys()
       .then((keys) =>
         Promise.all(
-          keys
-            .filter((key) => key !== CACHE_NAME)
-            .map((key) => caches.delete(key))
+          keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
         )
       )
       .then(() => self.clients.claim())
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('fetch', (event) => {
@@ -36,10 +53,49 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/')) return;
 
-  // Network-first for HTML navigations & assets, falling back to cache when offline
+  // Never cache live GPS, Supabase API, Nominatim, map tiles, or cross-origin requests
+  if (isLiveOrExternalApiRequest(url)) return;
+
+  // Navigation requests: network-first, falling back to cached shell then /offline.html
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.status === 200 && response.type === 'basic') {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+          }
+          return response;
+        })
+        .catch(() =>
+          caches
+            .match(request)
+            .then((cached) => cached || caches.match('/'))
+            .then((shell) => shell || caches.match('/offline.html'))
+        )
+    );
+    return;
+  }
+
+  // Immutable hashed assets: cache-first
+  if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        if (cached) return cached;
+        return fetch(request).then((response) => {
+          if (response && response.status === 200 && response.type === 'basic') {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+          }
+          return response;
+        });
+      })
+    );
+    return;
+  }
+
+  // Other same-origin static files: network-first with cache fallback
   event.respondWith(
     fetch(request)
       .then((response) => {
@@ -49,7 +105,7 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(request).then((cached) => cached || caches.match('/')))
+      .catch(() => caches.match(request))
   );
 });
 

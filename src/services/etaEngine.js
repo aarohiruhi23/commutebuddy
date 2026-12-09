@@ -170,15 +170,14 @@ export function calculateStopEta({
 
   let avgSpeedKmh = MIN_FALLBACK_SPEED_KMH;
   if (recentValidSpeeds.length > 0) {
-    const mean =
-      recentValidSpeeds.reduce((sum, s) => sum + s, 0) / recentValidSpeeds.length;
+    const mean = recentValidSpeeds.reduce((sum, s) => sum + s, 0) / recentValidSpeeds.length;
     avgSpeedKmh = mean >= 5 ? mean : MIN_FALLBACK_SPEED_KMH;
   }
 
   const minutesAway =
     distanceMetersAway <= 60
       ? 0
-      : Math.max(1, Math.round(((distanceMetersAway / 1000) / avgSpeedKmh) * 60));
+      : Math.max(1, Math.round((distanceMetersAway / 1000 / avgSpeedKmh) * 60));
 
   let confidence = 'low';
   if (
@@ -187,7 +186,11 @@ export function calculateStopEta({
     recentValidSpeeds[recentValidSpeeds.length - 1] >= 5
   ) {
     confidence = 'high';
-  } else if (recentValidSpeeds.length >= 1 && bestSnap.distToSegmentM <= 500) {
+  } else if (
+    recentValidSpeeds.length >= 1 &&
+    bestSnap.distToSegmentM <= 500 &&
+    recentValidSpeeds.some((s) => s >= 5)
+  ) {
     confidence = 'medium';
   }
 

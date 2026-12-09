@@ -17,7 +17,7 @@ export function useLiveBusTracking({ busNumber = 'Bus 56', selectedStopId = 'sto
   const [isDemoMode] = useState(!isSupabaseConfigured);
 
   // Demo mode simulation state
-  const [demoIndex, setDemoIndex] = useState(2);
+  const [_demoIndex, setDemoIndex] = useState(2);
   const [demoPaused, setDemoPaused] = useState(false);
   const [demoDelayed, setDemoDelayed] = useState(false);
 
@@ -49,10 +49,7 @@ export function useLiveBusTracking({ busNumber = 'Bus 56', selectedStopId = 'sto
   useEffect(() => {
     const ticker = setInterval(() => {
       if (!recordedAt) return;
-      const diffSec = Math.max(
-        0,
-        Math.floor((Date.now() - new Date(recordedAt).getTime()) / 1000)
-      );
+      const diffSec = Math.max(0, Math.floor((Date.now() - new Date(recordedAt).getTime()) / 1000));
       setSecondsAgo(diffSec);
     }, 1000);
     return () => clearInterval(ticker);
@@ -162,10 +159,7 @@ export function useLiveBusTracking({ busNumber = 'Bus 56', selectedStopId = 'sto
         if (latestRow.speed != null) setSpeedHistory([latestRow.speed]);
         setRecordedAt(latestRow.recorded_at);
         setSecondsAgo(
-          Math.max(
-            0,
-            Math.floor((Date.now() - new Date(latestRow.recorded_at).getTime()) / 1000)
-          )
+          Math.max(0, Math.floor((Date.now() - new Date(latestRow.recorded_at).getTime()) / 1000))
         );
       }
 
@@ -214,11 +208,7 @@ export function useLiveBusTracking({ busNumber = 'Bus 56', selectedStopId = 'sto
         .subscribe((status) => {
           if (status === 'SUBSCRIBED') {
             setIsReconnecting(false);
-          } else if (
-            status === 'CHANNEL_ERROR' ||
-            status === 'TIMED_OUT' ||
-            status === 'CLOSED'
-          ) {
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
             setIsReconnecting(true);
             clearTimeout(reconnectTimerRef.current);
             reconnectTimerRef.current = setTimeout(() => {
@@ -342,7 +332,6 @@ function computeBearingDeg(fromCoord, toCoord) {
   const lat2 = toRad(toCoord[0]);
   const dLng = toRad(toCoord[1] - fromCoord[1]);
   const y = Math.sin(dLng) * Math.cos(lat2);
-  const x =
-    Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
+  const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
   return Math.round((toDeg(Math.atan2(y, x)) + 360) % 360);
 }

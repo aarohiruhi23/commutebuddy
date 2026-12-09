@@ -69,18 +69,18 @@ export async function fetchUserNotificationData(userId) {
   const [notifRes, prefsRes, tripsRes, busesRes, stopsRes] = await Promise.all([
     supabase
       .from('notifications')
-      .select('id, type, title, body, bus_id, stop_id, is_read, created_at, buses(bus_number), bus_stops(name)')
+      .select(
+        'id, type, title, body, bus_id, stop_id, is_read, created_at, buses(bus_number), bus_stops(name)'
+      )
       .eq('user_id', userId)
       .order('created_at', { ascending: false })
       .limit(40),
-    supabase
-      .from('notification_preferences')
-      .select('*')
-      .eq('user_id', userId)
-      .maybeSingle(),
+    supabase.from('notification_preferences').select('*').eq('user_id', userId).maybeSingle(),
     supabase
       .from('tracked_trips')
-      .select('id, bus_id, stop_id, active_days, alert_window_start, alert_window_end, is_active, buses(bus_number), bus_stops(name)')
+      .select(
+        'id, bus_id, stop_id, active_days, alert_window_start, alert_window_end, is_active, buses(bus_number), bus_stops(name)'
+      )
       .eq('user_id', userId)
       .order('created_at', { ascending: false }),
     supabase.from('buses').select('id, bus_number, operator').order('bus_number'),
@@ -129,7 +129,9 @@ export async function createTrackedTripDb(userId, trip) {
       alert_window_end: trip.windowEnd,
       is_active: trip.isActive ?? true,
     })
-    .select('id, bus_id, stop_id, active_days, alert_window_start, alert_window_end, is_active, buses(bus_number), bus_stops(name)')
+    .select(
+      'id, bus_id, stop_id, active_days, alert_window_start, alert_window_end, is_active, buses(bus_number), bus_stops(name)'
+    )
     .single();
   if (error) throw error;
   return {

@@ -62,8 +62,7 @@ export default function RouteResultsPage() {
       }
 
       try {
-        const departAt =
-          timeMode === 'Depart now' ? 'now' : `${timeMode}:${selectedTime}`;
+        const departAt = timeMode === 'Depart now' ? 'now' : `${timeMode}:${selectedTime}`;
         const found = await getRoutes({
           from: journey.from,
           to: journey.to,
@@ -93,12 +92,10 @@ export default function RouteResultsPage() {
   }, [journey.from, journey.to, sortBy, allowedModes, timeMode, selectedTime]);
 
   const toggleMode = (modeId) => {
-    setAllowedModes((prev) => {
-      const exists = prev.includes(modeId);
-      const next = exists ? prev.filter((m) => m !== modeId) : [...prev, modeId];
-      updateJourney({ allowedModes: next });
-      return next;
-    });
+    const exists = allowedModes.includes(modeId);
+    const next = exists ? allowedModes.filter((m) => m !== modeId) : [...allowedModes, modeId];
+    setAllowedModes(next);
+    updateJourney({ allowedModes: next });
   };
 
   const handleSortChange = (nextSort) => {
@@ -252,7 +249,10 @@ export default function RouteResultsPage() {
       {/* Error State */}
       {errorMsg && (
         <div className="bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800 rounded-2xl p-5 flex items-start gap-3">
-          <AlertCircle className="w-5 h-5 text-orange-600 dark:text-orange-400 shrink-0 mt-0.5" aria-hidden="true" />
+          <AlertCircle
+            className="w-5 h-5 text-orange-600 dark:text-orange-400 shrink-0 mt-0.5"
+            aria-hidden="true"
+          />
           <div>
             <h3 className="text-sm font-semibold text-orange-900 dark:text-orange-200">
               Could not calculate routes

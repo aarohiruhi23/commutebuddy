@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { AlertTriangle, Bell, Bus, Check, Clock, Info, WifiOff } from 'lucide-react';
 
 const typeIcons = {
@@ -35,7 +36,7 @@ const typeIcons = {
   },
 };
 
-export default function NotificationItem({ notification, onMarkRead }) {
+function NotificationItem({ notification, onMarkRead }) {
   const config = typeIcons[notification.type] || typeIcons.info;
   const Icon = config.icon;
   const bodyText = notification.message || notification.body || '';
@@ -43,9 +44,7 @@ export default function NotificationItem({ notification, onMarkRead }) {
   return (
     <div
       className={`flex items-start gap-4 p-4 sm:p-5 transition-colors ${
-        notification.read
-          ? 'bg-white dark:bg-slate-900'
-          : 'bg-blue-50/40 dark:bg-blue-950/20'
+        notification.read ? 'bg-white dark:bg-slate-900' : 'bg-blue-50/40 dark:bg-blue-950/20'
       }`}
     >
       <div
@@ -102,3 +101,5 @@ export default function NotificationItem({ notification, onMarkRead }) {
     </div>
   );
 }
+
+export default memo(NotificationItem);

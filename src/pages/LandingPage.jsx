@@ -65,8 +65,7 @@ const audiences = [
   },
   {
     title: 'Students',
-    description:
-      'Find budget-friendly bus and rail combinations that fit daily class schedules.',
+    description: 'Find budget-friendly bus and rail combinations that fit daily class schedules.',
     icon: GraduationCap,
   },
   {
@@ -171,13 +170,23 @@ export default function LandingPage() {
               <div className="lg:col-span-6 flex">
                 <div className="relative w-full min-h-[260px] lg:min-h-[400px] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800">
                   {!heroImgError ? (
-                    <img
-                      src="/src/assets/images/hero_public_commute_1796722922281.jpg"
-                      alt="Everyday commuters, office workers, students, and travellers along a sunlit city transit corridor as a blue bus approaches"
-                      referrerPolicy="no-referrer"
-                      onError={() => setHeroImgError(true)}
-                      className="w-full h-full object-cover"
-                    />
+                    <picture className="block w-full h-full">
+                      <source
+                        srcSet="/src/assets/images/hero_public_commute.webp"
+                        type="image/webp"
+                      />
+                      <img
+                        src="/src/assets/images/hero_public_commute_1796722922281.jpg"
+                        alt="Everyday commuters, office workers, students, and travellers along a sunlit city transit corridor as a blue bus approaches"
+                        width="1000"
+                        height="558"
+                        decoding="async"
+                        fetchPriority="high"
+                        referrerPolicy="no-referrer"
+                        onError={() => setHeroImgError(true)}
+                        className="w-full h-full object-cover"
+                      />
+                    </picture>
                   ) : (
                     <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-blue-50 to-slate-100 dark:from-slate-800 dark:to-slate-900">
                       <Bus className="w-12 h-12 text-blue-600 mb-3" aria-hidden="true" />
@@ -344,18 +353,24 @@ export default function LandingPage() {
               Your Journey, Simplified.
             </span>
           </div>
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-5 gap-y-2">
             <a href="#features" className="hover:text-slate-800 dark:hover:text-slate-200">
               Features
             </a>
             <a href="#how-it-works" className="hover:text-slate-800 dark:hover:text-slate-200">
               How It Works
             </a>
-            <Link to="/login" className="hover:text-slate-800 dark:hover:text-slate-200">
-              Log In
-            </Link>
             <Link to="/driver" className="hover:text-slate-800 dark:hover:text-slate-200">
               Driver Portal
+            </Link>
+            <Link to="/privacy" className="hover:text-slate-800 dark:hover:text-slate-200">
+              Privacy
+            </Link>
+            <Link to="/terms" className="hover:text-slate-800 dark:hover:text-slate-200">
+              Terms
+            </Link>
+            <Link to="/contact" className="hover:text-slate-800 dark:hover:text-slate-200">
+              Contact
             </Link>
             <span>&copy; 2026 CommuteBuddy</span>
           </div>
