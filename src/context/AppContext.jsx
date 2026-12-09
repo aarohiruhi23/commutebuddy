@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
   bus56Stops,
   demoNotifications,
@@ -10,6 +10,7 @@ import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 import {
   createSavedRouteDb,
   deleteSavedRouteDb,
+  ensureUserProfile,
   fetchSavedRoutesDb,
   fetchUserProfile,
   setDefaultSavedRouteDb,
@@ -275,7 +276,7 @@ export function AppProvider({ children }) {
     }
   }, [preferences.darkMode]);
 
-  // Listen to Supabase Auth session when configured (zero redirect flicker)
+  // Listen to Supabase Auth session & cross-tab storage events when configured
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) {
       setAuthLoading(false);
@@ -292,7 +293,7 @@ export function AppProvider({ children }) {
         setSupabaseSession(session);
         if (session?.user?.id) {
           try {
-            const prof = await fetchUserProfile(session.user.id);
+            const prof = await ensureUserProfile(session.user);
             if (active && prof) {
               setUserRole(prof.role || 'commuter');
             }
@@ -312,6 +313,13 @@ export function AppProvider({ children }) {
         setPasswordRecoveryMode(true);
       } else if (event === 'SIGNED_OUT') {
         setPasswordRecoveryMode(false);
+        setUserRole('commuter');
+        setUser(demoUser);
+        setSavedRoutes([]);
+        setNotifications([]);
+        setTrackedTrips([]);
+        setUserReportVotes({});
+        setUserFlaggedReportIds([]);
       }
       setSupabaseSession(nextSession || null);
       if (!nextSession) {
@@ -399,20 +407,30 @@ export function AppProvider({ children }) {
     };
   }, [supabaseSession?.user?.id]);
 
+  const supaUserRef = useRef(supabaseSession?.user || null);
+  supaUserRef.current = supabaseSession?.user || null;
+
+  const supaUserId = supabaseSession?.user?.id || null;
+  const supaUserEmail = supabaseSession?.user?.email || '';
+  const supaUserPhone = supabaseSession?.user?.phone || '';
+  const supaEmailConfirmedAt = supabaseSession?.user?.email_confirmed_at || '';
+  const supaPhoneConfirmedAt = supabaseSession?.user?.phone_confirmed_at || '';
+
   // Hydrate authenticated user's profile, saved routes, preferences & notifications
   useEffect(() => {
-    const supaUser = supabaseSession?.user;
-    if (!isSupabaseConfigured || !supabase || !supaUser?.id) {
+    const supaUser = supaUserRef.current;
+    if (!isSupabaseConfigured || !supabase || !supaUserId || !supaUser) {
       return undefined;
     }
 
-    const supaUserId = supaUser.id;
     let active = true;
 
     async function hydrateUserAccount() {
       try {
         const [profileRow, savedList, notifData] = await Promise.all([
-          fetchUserProfile(supaUserId).catch(() => null),
+          ensureUserProfile(supaUser)
+            .catch(() => fetchUserProfile(supaUserId))
+            .catch(() => null),
           fetchSavedRoutesDb(supaUserId).catch(() => null),
           fetchUserNotificationData(supaUserId).catch(() => null),
         ]);
@@ -420,8 +438,10 @@ export function AppProvider({ children }) {
         if (!active) return;
 
         const metaName = supaUser.user_metadata?.full_name || supaUser.user_metadata?.name;
-        const emailFallbackName = supaUser.email
-          ? supaUser.email.split('@')[0].replace(/[._-]+/g, ' ')
+        const metaAvatar =
+          supaUser.user_metadata?.avatar_url || supaUser.user_metadata?.picture || '';
+        const emailFallbackName = supaUserEmail
+          ? supaUserEmail.split('@')[0].replace(/[._-]+/g, ' ')
           : 'Commuter';
 
         const resolvedRole = profileRow?.role || 'commuter';
@@ -430,8 +450,13 @@ export function AppProvider({ children }) {
         setUser({
           id: supaUserId,
           name: profileRow?.full_name || metaName || emailFallbackName,
-          email: supaUser.email || '',
-          avatarUrl: profileRow?.avatar_url || demoUser.avatarUrl,
+          email: supaUserEmail || profileRow?.email || '',
+          phone: profileRow?.phone || supaUserPhone || '',
+          authProvider:
+            profileRow?.auth_provider ||
+            supaUser.app_metadata?.provider ||
+            (supaUserPhone && !supaUserEmail ? 'phone' : 'email'),
+          avatarUrl: profileRow?.avatar_url || metaAvatar || demoUser.avatarUrl,
           commuterLabel: roleLabel(resolvedRole),
           homeArea: profileRow?.home_area || 'Kolkata',
           role: resolvedRole,
@@ -514,7 +539,7 @@ export function AppProvider({ children }) {
         notifChannelRef.current = null;
       }
     };
-  }, [supabaseSession?.user?.id, supabaseSession?.user?.email]);
+  }, [supaUserId, supaUserEmail, supaUserPhone, supaEmailConfirmedAt, supaPhoneConfirmedAt]);
 
   // Real Supabase login when configured, or explicit Demo login when unconfigured
   const login = async ({ email, password }) => {
@@ -530,7 +555,7 @@ export function AppProvider({ children }) {
       setSupabaseSession(data.session || null);
       if (data.user?.id) {
         try {
-          const prof = await fetchUserProfile(data.user.id);
+          const prof = await ensureUserProfile(data.user);
           if (prof?.role) setUserRole(prof.role);
         } catch {
           // Non-blocking
@@ -563,19 +588,28 @@ export function AppProvider({ children }) {
     const cleanEmail = email.trim();
 
     if (isSupabaseConfigured && supabase) {
+      const callbackUrl = new URL('/auth/callback', window.location.origin);
+      callbackUrl.searchParams.set('next', '/dashboard');
+
       const { data, error } = await supabase.auth.signUp({
         email: cleanEmail,
         password,
         options: {
           data: { full_name: cleanName },
-          emailRedirectTo: `${window.location.origin}/dashboard`,
+          emailRedirectTo: callbackUrl.toString(),
         },
       });
       if (error) {
         throw error;
       }
+      if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        throw new Error('An account with this email already exists. Please log in or reset your password.');
+      }
       if (data.session) {
         setSupabaseSession(data.session);
+        if (data.user?.id) {
+          await ensureUserProfile(data.user).catch(() => null);
+        }
       } else {
         setPendingVerificationEmail(cleanEmail);
       }
@@ -608,21 +642,118 @@ export function AppProvider({ children }) {
     if (!isSupabaseConfigured || !supabase) {
       throw new Error('Google Sign-In requires Supabase configuration.');
     }
-    const { error } = await supabase.auth.signInWithOAuth({
+    const callbackUrl = new URL('/auth/callback', window.location.origin);
+    callbackUrl.searchParams.set('next', '/dashboard');
+
+    const isInIframe =
+      typeof window !== 'undefined' && window.self !== window.top;
+
+    const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/dashboard`,
+        redirectTo: callbackUrl.toString(),
+        skipBrowserRedirect: isInIframe,
+        queryParams: {
+          prompt: 'select_account',
+        },
       },
     });
     if (error) throw error;
+
+    if (isInIframe && data?.url) {
+      try {
+        window.top.location.assign(data.url);
+        return { url: data.url, redirected: true };
+      } catch {
+        return { url: data.url, redirected: false };
+      }
+    }
+
+    return { url: data?.url || null, redirected: true };
   };
+
+  const sendEmailOtp = async (email) => {
+    if (!isSupabaseConfigured || !supabase) {
+      throw new Error('Email OTP sign-in requires a live Supabase connection.');
+    }
+    const cleanEmail = email.trim();
+    const callbackUrl = new URL('/auth/callback', window.location.origin);
+    callbackUrl.searchParams.set('next', '/dashboard');
+
+    const { error } = await supabase.auth.signInWithOtp({
+      email: cleanEmail,
+      options: {
+        shouldCreateUser: true,
+        emailRedirectTo: callbackUrl.toString(),
+      },
+    });
+    if (error) throw error;
+    setPendingVerificationEmail(cleanEmail);
+    return true;
+  };
+
+  const verifyEmailOtp = async ({ email, token, type = 'signup' }) => {
+    if (!isSupabaseConfigured || !supabase) {
+      throw new Error('Email OTP verification requires a live Supabase connection.');
+    }
+    const cleanEmail = (email || pendingVerificationEmail || user.email || '').trim();
+    const cleanToken = String(token || '').replace(/\s+/g, '');
+
+    if (!cleanEmail) {
+      throw new Error('Email address is required to verify your code.');
+    }
+    if (!/^\d{6}$/.test(cleanToken)) {
+      throw new Error('Enter a valid 6-digit verification code.');
+    }
+
+    const { data, error } = await supabase.auth.verifyOtp({
+      email: cleanEmail,
+      token: cleanToken,
+      type,
+    });
+    if (error) throw error;
+
+    if (data?.session) {
+      await syncAuthSession(data.session, { isRecovery: type === 'recovery' });
+    } else if (type === 'recovery') {
+      setPasswordRecoveryMode(true);
+    }
+
+    return data;
+  };
+
+  const syncAuthSession = useCallback(async (nextSession, { isRecovery = false } = {}) => {
+    if (!nextSession) return null;
+    if (isRecovery) {
+      setPasswordRecoveryMode(true);
+    }
+    setSupabaseSession(nextSession);
+    if (nextSession.user?.id) {
+      try {
+        const prof = await ensureUserProfile(nextSession.user);
+        if (prof?.role) setUserRole(prof.role);
+        return prof;
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }, []);
+
+  const activatePasswordRecoveryMode = useCallback(() => {
+    setPasswordRecoveryMode(true);
+  }, []);
 
   const requestPasswordReset = async (email) => {
     if (!isSupabaseConfigured || !supabase) {
       throw new Error('Password reset requires a live Supabase connection.');
     }
+    const callbackUrl = new URL('/auth/callback', window.location.origin);
+    callbackUrl.searchParams.set('next', '/reset-password');
+    callbackUrl.searchParams.set('type', 'recovery');
+
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/reset-password`,
+      redirectTo: callbackUrl.toString(),
     });
     if (error) throw error;
     return true;
@@ -644,11 +775,14 @@ export function AppProvider({ children }) {
     if (!targetEmail) {
       throw new Error('Email address is required to resend verification.');
     }
+    const callbackUrl = new URL('/auth/callback', window.location.origin);
+    callbackUrl.searchParams.set('next', '/dashboard');
+
     const { error } = await supabase.auth.resend({
       type: 'signup',
       email: targetEmail,
       options: {
-        emailRedirectTo: `${window.location.origin}/dashboard`,
+        emailRedirectTo: callbackUrl.toString(),
       },
     });
     if (error) throw error;
@@ -1163,6 +1297,7 @@ export function AppProvider({ children }) {
         userRole,
         passwordRecoveryMode,
         pendingVerificationEmail,
+        setPendingVerificationEmail,
         user,
         currentActorId,
         supabaseSession,
@@ -1172,6 +1307,10 @@ export function AppProvider({ children }) {
         register,
         enterDemoMode,
         signInWithGoogle,
+        sendEmailOtp,
+        verifyEmailOtp,
+        syncAuthSession,
+        activatePasswordRecoveryMode,
         requestPasswordReset,
         updatePassword,
         resendVerificationEmail,

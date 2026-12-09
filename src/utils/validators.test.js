@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatAuthError,
+  sanitizeAuthRedirectPath,
   validateCoordinates,
   validateEmail,
   validateFeedbackPayload,
+  validateOtpCode,
   validatePassword,
   validateReportNote,
 } from './validators';
@@ -28,17 +31,39 @@ describe('validators', () => {
     expect(validateReportNote('a'.repeat(201)).valid).toBe(false);
   });
 
-  it('validates emails, passwords, and pilot feedback ratings', () => {
+  it('validates emails, passwords, OTP codes, and pilot feedback ratings', () => {
     expect(validateEmail('aarohi@example.com').valid).toBe(true);
     expect(validateEmail('bad-email').valid).toBe(false);
 
     expect(validatePassword('secret1').valid).toBe(true);
     expect(validatePassword('12345').valid).toBe(false);
 
+    expect(validateOtpCode('123456').valid).toBe(true);
+    expect(validateOtpCode(' 123 456 ').value).toBe('123456');
+    expect(validateOtpCode('12345').valid).toBe(false);
+    expect(validateOtpCode('12ab56').valid).toBe(false);
+
+    expect(formatAuthError({ message: 'Invalid login credentials' })).toMatch(
+      /incorrect email or password/i
+    );
+    expect(formatAuthError({ message: 'Token has expired or is invalid' })).toMatch(
+      /invalid or has expired/i
+    );
+
     expect(
       validateFeedbackPayload({ etaRating: 5, notificationRating: 4, bugs: '', ideas: 'Dark map' })
         .valid
     ).toBe(true);
     expect(validateFeedbackPayload({ etaRating: 0, notificationRating: 4 }).valid).toBe(false);
+  });
+
+  it('sanitizes auth redirect paths and blocks open redirects', () => {
+    expect(sanitizeAuthRedirectPath('/dashboard')).toBe('/dashboard');
+    expect(sanitizeAuthRedirectPath('/reset-password?tab=1')).toBe('/reset-password?tab=1');
+    expect(sanitizeAuthRedirectPath('https://evil.com')).toBe('/dashboard');
+    expect(sanitizeAuthRedirectPath('//evil.com')).toBe('/dashboard');
+    expect(sanitizeAuthRedirectPath('/\\evil.com')).toBe('/dashboard');
+    expect(sanitizeAuthRedirectPath('javascript:alert(1)')).toBe('/dashboard');
+    expect(sanitizeAuthRedirectPath('')).toBe('/dashboard');
   });
 });

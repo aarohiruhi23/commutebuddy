@@ -108,3 +108,72 @@ export function validateFeedbackPayload({ etaRating, notificationRating, bugs = 
     },
   };
 }
+
+export function sanitizeAuthRedirectPath(rawPath, fallback = '/dashboard') {
+  if (typeof rawPath !== 'string') return fallback;
+  const trimmed = rawPath.trim();
+  if (
+    !trimmed ||
+    !trimmed.startsWith('/') ||
+    trimmed.startsWith('//') ||
+    trimmed.startsWith('/\\') ||
+    trimmed.includes('@')
+  ) {
+    return fallback;
+  }
+  // eslint-disable-next-line no-control-regex
+  if (/[\x00-\x1f\x7f]/.test(trimmed)) {
+    return fallback;
+  }
+  try {
+    const parsed = new URL(trimmed, 'https://commutebuddy.local');
+    if (parsed.origin !== 'https://commutebuddy.local') {
+      return fallback;
+    }
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return fallback;
+  }
+}
+
+export function validateOtpCode(rawCode = '') {
+  const digits = String(rawCode ?? '').replace(/\s+/g, '');
+  if (!digits) {
+    return { valid: false, error: 'Please enter the 6-digit verification code.' };
+  }
+  if (!/^\d{6}$/.test(digits)) {
+    return { valid: false, error: 'Enter a valid 6-digit numeric code.' };
+  }
+  return { valid: true, value: digits };
+}
+
+export function formatAuthError(err, fallback = 'Authentication failed. Please try again.') {
+  const raw = String(err?.message || err?.error_description || '').trim();
+  if (!raw) return fallback;
+
+  const lower = raw.toLowerCase();
+  if (lower.includes('invalid login credentials')) {
+    return 'Incorrect email or password. Please check your credentials and try again.';
+  }
+  if (lower.includes('email not confirmed')) {
+    return 'Your email is not verified yet. Enter your 6-digit verification code or resend the email.';
+  }
+  if (lower.includes('user already registered') || lower.includes('already exists')) {
+    return 'An account with this email already exists. Please log in or reset your password.';
+  }
+  if (lower.includes('otp_expired') || lower.includes('token has expired') || lower.includes('invalid token')) {
+    return 'This 6-digit code is invalid or has expired. Please request a new code.';
+  }
+  if (lower.includes('rate limit') || lower.includes('too many requests') || lower.includes('security purposes')) {
+    return 'Too many attempts. Please wait a minute before trying again.';
+  }
+  if (lower.includes('different from the old password')) {
+    return 'Your new password must be different from your previous password.';
+  }
+  if (lower.includes('provider is not enabled')) {
+    return 'Google Sign-In is not enabled in your Supabase Auth provider settings yet.';
+  }
+  return raw;
+}
+
+

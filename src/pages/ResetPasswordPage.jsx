@@ -1,27 +1,33 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { CheckCircle2, KeyRound } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { CheckCircle2, Eye, EyeOff, KeyRound } from 'lucide-react';
 import { PublicNavbar } from '../components/Navbar';
 import { Button, GlassPanel, Input, Toast } from '../components/ui';
 import { BRAND } from '../config/brand';
 import { useApp } from '../context/AppContext';
+import { formatAuthError, validatePassword } from '../utils/validators';
 
 export default function ResetPasswordPage() {
   const { updatePassword, isAuthenticated, passwordRecoveryMode } = useApp();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  const urlError = searchParams.get('error_description') || searchParams.get('error') || '';
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     setErrorMsg('');
 
-    if (password.length < 6) {
-      setErrorMsg('New password must be at least 6 characters.');
+    const passwordRes = validatePassword(password);
+    if (!passwordRes.valid) {
+      setErrorMsg(passwordRes.error);
       return;
     }
     if (password !== confirmPassword) {
@@ -35,13 +41,15 @@ export default function ResetPasswordPage() {
       setDone(true);
       setTimeout(() => navigate('/dashboard', { replace: true }), 1500);
     } catch (err) {
-      setErrorMsg(err.message || 'Could not update password. Your reset link may have expired.');
+      setErrorMsg(
+        formatAuthError(err, 'Could not update password. Your reset link may have expired.')
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
-  const canReset = isAuthenticated || passwordRecoveryMode;
+  const canReset = (isAuthenticated || passwordRecoveryMode) && !urlError;
 
   return (
     <div className="min-h-screen flex flex-col bg-[#0B0912] text-[#F5F0FF] cb-ambient-glow">
@@ -67,8 +75,8 @@ export default function ResetPasswordPage() {
             <div className="space-y-4">
               <Toast variant="warning">
                 <p className="text-xs sm:text-sm">
-                  Open the password reset link from your email to continue, or request a new reset
-                  link.
+                  {urlError ||
+                    'Open the password reset link from your email to continue, or request a new reset link.'}
                 </p>
               </Toast>
               <Link
@@ -86,21 +94,37 @@ export default function ResetPasswordPage() {
               </span>
             </Toast>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
               <Input
                 id="reset-password"
                 label="New Password"
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Minimum 6 characters"
+                rightElement={
+                  <button
+                    type="button"
+                    aria-pressed={showPassword}
+                    aria-label={showPassword ? 'Hide characters' : 'Show characters'}
+                    title={showPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="min-w-[34px] min-h-[34px] rounded-lg flex items-center justify-center text-[#C084FC] hover:bg-[#231C33] cursor-pointer"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" aria-hidden="true" />
+                    ) : (
+                      <Eye className="w-4 h-4" aria-hidden="true" />
+                    )}
+                  </button>
+                }
               />
 
               <Input
                 id="reset-confirm-password"
                 label="Confirm New Password"
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}

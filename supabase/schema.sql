@@ -6,6 +6,8 @@
 --   002_phase4_notifications.sql
 --   003_phase5_community.sql
 --   004_phase6_profiles_saved_transit_hardening.sql
+--   005_phase7_feedback_monitoring.sql
+--   006_auth_upgrades.sql
 -- Followed by `supabase/seed.sql` (all 49 stops + 10 routes + official notice).
 -- Paste this complete script into the Supabase SQL Editor to set up from scratch,
 -- or run the numbered migration files + seed.sql in order.
@@ -259,6 +261,11 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   full_name text NOT NULL DEFAULT 'Commuter' CHECK (char_length(full_name) <= 100),
   avatar_url text CHECK (avatar_url IS NULL OR char_length(avatar_url) <= 500),
+  email text CHECK (email IS NULL OR char_length(email) <= 255),
+  phone text CHECK (phone IS NULL OR char_length(phone) <= 32),
+  auth_provider text NOT NULL DEFAULT 'email' CHECK (char_length(auth_provider) <= 40),
+  email_verified_at timestamptz,
+  phone_verified_at timestamptz,
   home_area text NOT NULL DEFAULT 'Kolkata' CHECK (char_length(home_area) <= 100),
   preferred_language text NOT NULL DEFAULT 'English' CHECK (
     preferred_language IN ('English', 'Bengali', 'Hindi')
@@ -269,6 +276,14 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+CREATE INDEX IF NOT EXISTS idx_profiles_email
+  ON public.profiles (email)
+  WHERE email IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_profiles_phone
+  ON public.profiles (phone)
+  WHERE phone IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS public.saved_routes (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -380,16 +395,73 @@ SET search_path = ''
 AS $$
 DECLARE
   resolved_name text;
+  resolved_avatar text;
+  resolved_provider text;
 BEGIN
   resolved_name := COALESCE(
     NULLIF(trim(NEW.raw_user_meta_data ->> 'full_name'), ''),
+    NULLIF(trim(NEW.raw_user_meta_data ->> 'name'), ''),
     NULLIF(split_part(COALESCE(NEW.email, ''), '@', 1), ''),
     'Commuter'
   );
 
-  INSERT INTO public.profiles (id, full_name, role)
-  VALUES (NEW.id, left(resolved_name, 100), 'commuter')
-  ON CONFLICT (id) DO NOTHING;
+  resolved_avatar := NULLIF(
+    left(
+      trim(
+        COALESCE(
+          NEW.raw_user_meta_data ->> 'avatar_url',
+          NEW.raw_user_meta_data ->> 'picture',
+          ''
+        )
+      ),
+      500
+    ),
+    ''
+  );
+
+  resolved_provider := COALESCE(
+    NULLIF(left(trim(NEW.raw_app_meta_data ->> 'provider'), 40), ''),
+    CASE
+      WHEN NEW.phone IS NOT NULL AND NEW.email IS NULL THEN 'phone'
+      ELSE 'email'
+    END
+  );
+
+  INSERT INTO public.profiles (
+    id,
+    full_name,
+    avatar_url,
+    email,
+    phone,
+    auth_provider,
+    email_verified_at,
+    phone_verified_at,
+    role
+  )
+  VALUES (
+    NEW.id,
+    left(resolved_name, 100),
+    resolved_avatar,
+    NULLIF(left(trim(COALESCE(NEW.email, '')), 255), ''),
+    NULLIF(left(trim(COALESCE(NEW.phone, '')), 32), ''),
+    resolved_provider,
+    NEW.email_confirmed_at,
+    NEW.phone_confirmed_at,
+    'commuter'
+  )
+  ON CONFLICT (id) DO UPDATE
+  SET
+    full_name = CASE
+      WHEN public.profiles.full_name IS NULL OR public.profiles.full_name IN ('', 'Commuter')
+        THEN EXCLUDED.full_name
+      ELSE public.profiles.full_name
+    END,
+    avatar_url = COALESCE(public.profiles.avatar_url, EXCLUDED.avatar_url),
+    email = COALESCE(EXCLUDED.email, public.profiles.email),
+    phone = COALESCE(EXCLUDED.phone, public.profiles.phone),
+    auth_provider = COALESCE(EXCLUDED.auth_provider, public.profiles.auth_provider),
+    email_verified_at = COALESCE(EXCLUDED.email_verified_at, public.profiles.email_verified_at),
+    phone_verified_at = COALESCE(EXCLUDED.phone_verified_at, public.profiles.phone_verified_at);
 
   INSERT INTO public.notification_preferences (user_id)
   VALUES (NEW.id)
@@ -408,6 +480,101 @@ CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW
   EXECUTE FUNCTION public.handle_new_user();
+
+CREATE OR REPLACE FUNCTION public.handle_auth_user_updated()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  resolved_name text;
+  resolved_avatar text;
+  resolved_provider text;
+BEGIN
+  resolved_name := COALESCE(
+    NULLIF(trim(NEW.raw_user_meta_data ->> 'full_name'), ''),
+    NULLIF(trim(NEW.raw_user_meta_data ->> 'name'), ''),
+    NULLIF(split_part(COALESCE(NEW.email, ''), '@', 1), ''),
+    'Commuter'
+  );
+
+  resolved_avatar := NULLIF(
+    left(
+      trim(
+        COALESCE(
+          NEW.raw_user_meta_data ->> 'avatar_url',
+          NEW.raw_user_meta_data ->> 'picture',
+          ''
+        )
+      ),
+      500
+    ),
+    ''
+  );
+
+  resolved_provider := COALESCE(
+    NULLIF(left(trim(NEW.raw_app_meta_data ->> 'provider'), 40), ''),
+    CASE
+      WHEN NEW.phone IS NOT NULL AND NEW.email IS NULL THEN 'phone'
+      ELSE 'email'
+    END
+  );
+
+  INSERT INTO public.profiles (
+    id,
+    full_name,
+    avatar_url,
+    email,
+    phone,
+    auth_provider,
+    email_verified_at,
+    phone_verified_at,
+    role
+  )
+  VALUES (
+    NEW.id,
+    left(resolved_name, 100),
+    resolved_avatar,
+    NULLIF(left(trim(COALESCE(NEW.email, '')), 255), ''),
+    NULLIF(left(trim(COALESCE(NEW.phone, '')), 32), ''),
+    resolved_provider,
+    NEW.email_confirmed_at,
+    NEW.phone_confirmed_at,
+    'commuter'
+  )
+  ON CONFLICT (id) DO UPDATE
+  SET
+    full_name = CASE
+      WHEN public.profiles.full_name IS NULL OR public.profiles.full_name IN ('', 'Commuter')
+        THEN EXCLUDED.full_name
+      ELSE public.profiles.full_name
+    END,
+    avatar_url = COALESCE(public.profiles.avatar_url, EXCLUDED.avatar_url),
+    email = NULLIF(left(trim(COALESCE(NEW.email, '')), 255), ''),
+    phone = NULLIF(left(trim(COALESCE(NEW.phone, '')), 32), ''),
+    auth_provider = COALESCE(EXCLUDED.auth_provider, public.profiles.auth_provider),
+    email_verified_at = NEW.email_confirmed_at,
+    phone_verified_at = NEW.phone_confirmed_at;
+
+  INSERT INTO public.notification_preferences (user_id)
+  VALUES (NEW.id)
+  ON CONFLICT (user_id) DO NOTHING;
+
+  INSERT INTO public.user_trust (user_id)
+  VALUES (NEW.id)
+  ON CONFLICT (user_id) DO NOTHING;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_auth_user_updated ON auth.users;
+CREATE TRIGGER on_auth_user_updated
+  AFTER UPDATE OF email, phone, email_confirmed_at, phone_confirmed_at, raw_user_meta_data, raw_app_meta_data
+  ON auth.users
+  FOR EACH ROW
+  EXECUTE FUNCTION public.handle_auth_user_updated();
 
 CREATE OR REPLACE FUNCTION public.set_bus_active_status(p_bus_id uuid, p_is_active boolean)
 RETURNS void

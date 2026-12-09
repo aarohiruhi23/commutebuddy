@@ -33,13 +33,130 @@ export async function fetchUserProfile(userId) {
   if (!isSupabaseConfigured || !supabase || !userId) return null;
   const { data, error } = await supabase
     .from('profiles')
-    .select(
-      'id, full_name, avatar_url, home_area, preferred_language, preferred_modes, dark_mode, role, created_at, updated_at'
-    )
+    .select('*')
     .eq('id', userId)
     .maybeSingle();
   if (error) throw error;
   return data;
+}
+
+/**
+ * Ensures a row exists in `public.profiles` for an authenticated Supabase user
+ * and synchronizes non-privileged metadata (name, avatar, email, phone, provider,
+ * verification timestamps) without modifying `role`.
+ * Gracefully supports both pre-006 and post-006 schemas.
+ */
+export async function ensureUserProfile(supaUser) {
+  if (!isSupabaseConfigured || !supabase || !supaUser?.id) return null;
+
+  const meta = supaUser.user_metadata || {};
+  const appMeta = supaUser.app_metadata || {};
+
+  const resolvedName =
+    String(meta.full_name || meta.name || '').trim() ||
+    (supaUser.email ? supaUser.email.split('@')[0].replace(/[._-]+/g, ' ') : '') ||
+    'Commuter';
+
+  const resolvedAvatar = String(meta.avatar_url || meta.picture || '').trim().slice(0, 500) || null;
+  const resolvedProvider =
+    String(appMeta.provider || (supaUser.phone && !supaUser.email ? 'phone' : 'email'))
+      .trim()
+      .slice(0, 40) || 'email';
+
+  const existing = await fetchUserProfile(supaUser.id);
+  if (existing) {
+    const patch = {};
+    if (!existing.avatar_url && resolvedAvatar) {
+      patch.avatar_url = resolvedAvatar;
+    }
+    if (
+      (!existing.full_name || existing.full_name === 'Commuter') &&
+      resolvedName &&
+      resolvedName !== 'Commuter'
+    ) {
+      patch.full_name = resolvedName.slice(0, 100);
+    }
+    if ('email' in existing && supaUser.email && existing.email !== supaUser.email) {
+      patch.email = supaUser.email.slice(0, 255);
+    }
+    if ('phone' in existing && supaUser.phone && existing.phone !== supaUser.phone) {
+      patch.phone = supaUser.phone.slice(0, 32);
+    }
+    if ('auth_provider' in existing && resolvedProvider && existing.auth_provider !== resolvedProvider) {
+      patch.auth_provider = resolvedProvider;
+    }
+    if ('email_verified_at' in existing && supaUser.email_confirmed_at && !existing.email_verified_at) {
+      patch.email_verified_at = supaUser.email_confirmed_at;
+    }
+    if ('phone_verified_at' in existing && supaUser.phone_confirmed_at && !existing.phone_verified_at) {
+      patch.phone_verified_at = supaUser.phone_confirmed_at;
+    }
+
+    if (Object.keys(patch).length > 0) {
+      const { data: updated, error: updateErr } = await supabase
+        .from('profiles')
+        .update(patch)
+        .eq('id', supaUser.id)
+        .select('*')
+        .maybeSingle();
+      if (!updateErr && updated) {
+        return updated;
+      }
+    }
+
+    return existing;
+  }
+
+  const fullInsertPayload = {
+    id: supaUser.id,
+    full_name: resolvedName.slice(0, 100),
+    avatar_url: resolvedAvatar,
+    email: supaUser.email ? supaUser.email.slice(0, 255) : null,
+    phone: supaUser.phone ? supaUser.phone.slice(0, 32) : null,
+    auth_provider: resolvedProvider,
+    email_verified_at: supaUser.email_confirmed_at || null,
+    phone_verified_at: supaUser.phone_confirmed_at || null,
+    role: 'commuter',
+  };
+
+  let created;
+  const { data: upsertFull, error: upsertFullErr } = await supabase
+    .from('profiles')
+    .upsert(fullInsertPayload, { onConflict: 'id', ignoreDuplicates: true })
+    .select('*')
+    .maybeSingle();
+
+  if (upsertFullErr) {
+    // Fallback when migration 006 columns are not yet applied in Supabase
+    const { data: upsertBase, error: upsertBaseErr } = await supabase
+      .from('profiles')
+      .upsert(
+        {
+          id: supaUser.id,
+          full_name: resolvedName.slice(0, 100),
+          avatar_url: resolvedAvatar,
+          role: 'commuter',
+        },
+        { onConflict: 'id', ignoreDuplicates: true }
+      )
+      .select('*')
+      .maybeSingle();
+    if (upsertBaseErr) throw upsertBaseErr;
+    created = upsertBase;
+  } else {
+    created = upsertFull;
+  }
+
+  // Ensure default notification preferences row also exists non-blockingly
+  try {
+    await supabase
+      .from('notification_preferences')
+      .upsert({ user_id: supaUser.id }, { onConflict: 'user_id', ignoreDuplicates: true });
+  } catch {
+    // Non-blocking fallback
+  }
+
+  return created || (await fetchUserProfile(supaUser.id));
 }
 
 /**
@@ -78,9 +195,7 @@ export async function updateUserProfileDb(userId, updates) {
     .from('profiles')
     .update(payload)
     .eq('id', userId)
-    .select(
-      'id, full_name, avatar_url, home_area, preferred_language, preferred_modes, dark_mode, role, updated_at'
-    )
+    .select('*')
     .single();
   if (error) throw error;
   return data;

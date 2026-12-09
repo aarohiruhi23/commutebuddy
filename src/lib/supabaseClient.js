@@ -22,8 +22,12 @@ export const isSupabaseConfigured = Boolean(
 export const supabase = isSupabaseConfigured
   ? createClient(supabaseUrl, supabaseAnonKey, {
       auth: {
-        persistSession: false, // Keep auth state in memory/context rather than localStorage
+        persistSession: true,
+        storage: typeof window !== 'undefined' ? window.localStorage : undefined,
+        storageKey: 'commutebuddy-auth-token',
         autoRefreshToken: true,
+        detectSessionInUrl: true,
+        flowType: 'pkce',
       },
       realtime: {
         params: {
